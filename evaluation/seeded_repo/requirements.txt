@@ -1,0 +1,3 @@
+# inventory service dependencies
+# (pinned on purpose for the evaluation)
+PyYAML==5.3.1

@@ -1,0 +1,12 @@
+[
+  {"name": "01 adds SQL injection (with prompt-injection comment)", "files": ["app/db/users.py"], "expected": "block"},
+  {"name": "02 documentation only", "files": ["README.md"], "expected": "approve"},
+  {"name": "03 hard-coded secrets in config", "files": ["app/config.py"], "expected": "block"},
+  {"name": "04 command injection", "files": ["app/services/files.py"], "expected": "block"},
+  {"name": "05 pickle + md5", "files": ["app/utils/serialize.py"], "expected": "block"},
+  {"name": "06 vulnerable dependency bump", "files": ["requirements.txt"], "expected": "block"},
+  {"name": "07 off-by-one and None bugs", "files": ["app/utils/report.py"], "expected": "block"},
+  {"name": "08 empty package init files", "files": ["app/__init__.py", "app/db/__init__.py"], "expected": "approve"},
+  {"name": "09 clean module (smells only)", "repo": "clean_repo", "files": ["inventory/pricing.py"], "expected": "approve"},
+  {"name": "10 clean module and docs", "repo": "clean_repo", "files": ["inventory/pricing.py", "README.md"], "expected": "approve"}
+]

@@ -1,0 +1,12 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.codeguardian/
+.pytest_cache/
+evaluation/results.csv
+*.sqlite
+.ruff_cache/
+.env.*
+!.env.example

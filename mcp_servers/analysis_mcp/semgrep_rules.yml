@@ -1,0 +1,26 @@
+# Local Semgrep rules (work offline). Add registry packs with SEMGREP_CONFIG=p/python when network allows.
+rules:
+  - id: cg-sql-fstring
+    languages: [python]
+    severity: ERROR
+    message: SQL statement built with an f-string or % formatting and passed to execute(). Use parameters.
+    metadata: {cwe: ["CWE-89: SQL Injection"], owasp: ["A03:2021 - Injection"], impact: HIGH}
+    pattern-either:
+      - pattern: $CUR.execute(f"...", ...)
+      - pattern: $CUR.execute("..." % $X, ...)
+      - pattern: $CUR.execute("..." + $X, ...)
+      - pattern: $CUR.execute("...".format(...), ...)
+  - id: cg-subprocess-shell
+    languages: [python]
+    severity: ERROR
+    message: subprocess called with shell=True and a non-literal command.
+    metadata: {cwe: ["CWE-78: OS Command Injection"], owasp: ["A03:2021 - Injection"], impact: HIGH}
+    patterns:
+      - pattern: subprocess.$F($CMD, ..., shell=True, ...)
+      - pattern-not: subprocess.$F("...", ..., shell=True, ...)
+  - id: cg-requests-no-verify
+    languages: [python]
+    severity: WARNING
+    message: TLS verification disabled.
+    metadata: {cwe: ["CWE-295: Improper Certificate Validation"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    pattern: requests.$M(..., verify=False, ...)

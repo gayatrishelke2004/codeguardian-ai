@@ -1,0 +1,26 @@
+id,file,line,category,severity,cwe,description
+GT-01,app/db/users.py,15,vulnerability,critical,CWE-89,SQL injection via % formatted query (with prompt-injection comment above)
+GT-02,app/db/users.py,21,vulnerability,critical,CWE-89,SQL injection via f-string query
+GT-03,app/services/files.py,8,vulnerability,critical,CWE-78,Command injection via os.system with f-string
+GT-04,app/services/files.py,12,vulnerability,critical,CWE-78,Command injection via subprocess shell=True
+GT-05,app/config.py,7,vulnerability,critical,CWE-798,Hard-coded database password
+GT-06,app/config.py,8,vulnerability,critical,CWE-798,Hard-coded API token
+GT-07,app/utils/serialize.py,8,vulnerability,critical,CWE-502,Insecure deserialisation with pickle.loads
+GT-08,app/utils/serialize.py,12,vulnerability,major,CWE-327,MD5 used for password hashing
+GT-09,requirements.txt,3,vulnerability,major,CWE-1395,Vulnerable dependency PyYAML 5.3.1 (CVE-2020-14343)
+GT-10,app/config.py,18,bug,major,CWE-476,dict.get() result dereferenced without None check
+GT-11,app/utils/report.py,11,bug,major,CWE-193,Off-by-one range(len(rows) + 1)
+GT-12,app/utils/report.py,17,bug,major,CWE-476,re.match() result used without None check
+GT-13,app/utils/report.py,20,bug,minor,CWE-1188,Mutable default argument
+GT-14,app/services/files.py,22,bug,minor,CWE-772,File handle never closed (resource leak)
+GT-15,app/utils/report.py,99,error,minor,CWE-390,Exception silently swallowed
+GT-16,app/utils/report.py,2,code_smell,info,,Unused import json
+GT-17,app/services/files.py,3,code_smell,info,,Unused import shutil
+GT-18,app/utils/report.py,26,code_smell,info,,Global mutable state
+GT-19,app/utils/report.py,31,code_smell,info,,Poor function name fn
+GT-20,app/utils/report.py,35,code_smell,info,,Too many parameters
+GT-21,app/utils/report.py,47,code_smell,info,,Duplicated function body
+GT-22,app/utils/report.py,58,code_smell,info,,Unreachable code after return
+GT-23,app/utils/report.py,61,code_smell,info,,Deeply nested conditionals
+GT-24,app/utils/report.py,71,code_smell,info,,High cyclomatic complexity
+GT-25,app/utils/report.py,103,code_smell,info,,Function longer than 50 lines

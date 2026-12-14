@@ -1,0 +1,7 @@
+# Phase 11 optional tracks. Install in a SEPARATE virtualenv: agent-framework pins its own
+# fastapi/mcp versions, which conflict with the service pins in requirements.txt.
+#   python -m venv .venv-maf && .venv-maf\Scripts\activate && pip install -r requirements-phase11.txt
+agent-framework==1.27.0
+azure-ai-agents==1.1.0
+azure-identity==1.27.1
+pydantic>=2.11

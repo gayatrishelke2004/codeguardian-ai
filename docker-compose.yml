@@ -1,0 +1,62 @@
+# Local multi-service run: MCP servers + A2A agents + orchestrator, same images as Azure.
+#   cp .env.example .env      (set INTERNAL_TOKEN, REVIEWER_TOKEN, WEBHOOK_SECRET; Azure values optional)
+#   docker compose up --build
+#   curl -X POST "localhost:8000/scans?wait=true" -H "content-type: application/json" -d '{"repo":"/samples/seeded_repo"}'
+x-common: &common
+  env_file: .env
+  environment: &env
+    TOOL_TRANSPORT: mcp
+    AGENT_TRANSPORT: a2a
+    REPO_MCP_URL: http://repo-mcp:8000/mcp
+    ANALYSIS_MCP_URL: http://analysis-mcp:8000/mcp
+    GITHUB_MCP_URL: http://github-mcp:8000/mcp
+    SCANNER_A2A_URL: http://scanner-agent:8000
+    VALIDATOR_A2A_URL: http://validator-agent:8000
+    REPORT_A2A_URL: http://report-agent:8000
+    REPORT_VALIDATOR_A2A_URL: http://report-validator-agent:8000
+    PRGATE_A2A_URL: http://pr-gate-agent:8000
+  restart: unless-stopped
+
+services:
+  repo-mcp:
+    <<: *common
+    build: {context: ., dockerfile: mcp_servers/repo_mcp/Dockerfile}
+    volumes: [work:/work, ./evaluation:/samples:ro]
+    ports: ["8101:8000"]          # published only so you can use the MCP Inspector
+  analysis-mcp:
+    <<: *common
+    build: {context: ., dockerfile: mcp_servers/analysis_mcp/Dockerfile}
+    volumes: [work:/work]
+    ports: ["8102:8000"]
+  github-mcp:
+    <<: *common
+    build: {context: ., dockerfile: mcp_servers/github_mcp/Dockerfile}
+    volumes: [data:/data]
+  scanner-agent:
+    <<: *common
+    build: {context: ., dockerfile: services/scanner_agent/Dockerfile}
+  validator-agent:
+    <<: *common
+    build: {context: ., dockerfile: services/validator_agent/Dockerfile}
+    volumes: [data:/data]         # reads feedback + findings history (local JSON store)
+  report-agent:
+    <<: *common
+    build: {context: ., dockerfile: services/report_agent/Dockerfile}
+    volumes: [data:/data]         # writes reports (Blob Storage in Azure)
+  report-validator-agent:
+    <<: *common
+    build: {context: ., dockerfile: services/report_validator_agent/Dockerfile}
+  pr-gate-agent:
+    <<: *common
+    build: {context: ., dockerfile: services/pr_gate_agent/Dockerfile}
+  orchestrator:
+    <<: *common
+    build: {context: ., dockerfile: services/orchestrator/Dockerfile}
+    volumes: [data:/data]
+    ports: ["8000:8000"]
+    depends_on: [repo-mcp, analysis-mcp, github-mcp, scanner-agent, validator-agent, report-agent,
+                 report-validator-agent, pr-gate-agent]
+
+volumes:
+  work: {}
+  data: {}

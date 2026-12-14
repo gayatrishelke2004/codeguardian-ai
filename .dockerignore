@@ -1,0 +1,12 @@
+.git
+.env
+.venv
+venv
+**/__pycache__
+.codeguardian
+evaluation
+tests
+docs
+infra
+*.md
+!rag/data/*.md

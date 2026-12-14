@@ -1,0 +1,6 @@
+line-length = 120
+target-version = "py311"
+extend-exclude = ["evaluation/seeded_repo", "evaluation/clean_repo", ".codeguardian"]
+[lint]
+select = ["E", "F", "B", "I"]
+ignore = ["E501", "E731", "B008"]

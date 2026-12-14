@@ -1,0 +1,5 @@
+# Static analysers installed in the analysis-mcp image.
+# semgrep is installed in its own virtualenv (it pins its own mcp version); gitleaks is a binary.
+bandit==1.9.4
+pip-audit==2.10.1
+ruff==0.17.7

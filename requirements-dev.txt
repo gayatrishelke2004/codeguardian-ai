@@ -1,0 +1,6 @@
+-r requirements.txt
+-r requirements-analysis.txt
+pytest==9.2.0
+pre-commit==4.7.0
+# semgrep (optional locally): pipx install semgrep   (kept out of this env: it pins its own mcp version)
+# Phase 11 tracks: see requirements-phase11.txt (separate virtualenv)
