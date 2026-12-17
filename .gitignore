@@ -10,3 +10,10 @@ evaluation/results.csv
 .ruff_cache/
 .env.*
 !.env.example
+
+# private keys and certificates
+*.pem
+*.key
+
+# local archives
+*.tgz

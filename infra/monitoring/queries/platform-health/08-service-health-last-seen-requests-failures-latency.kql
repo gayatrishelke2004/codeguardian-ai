@@ -1,0 +1,13 @@
+// CodeGuardian - Platform Health / Service health (last seen, requests, failures, latency)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+union traces, requests
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| summarize LastSeen = max(timestamp) by Service = cloud_RoleName
+| join kind=leftouter (requests | where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+    | summarize Requests = count(), Failed = countif(success == false), p95ms = round(percentile(duration, 95), 0)
+      by Service = cloud_RoleName) on Service
+| extend MinutesSinceSeen = datetime_diff("minute", now(), LastSeen),
+    FailedPct = iff(Requests == 0, real(0), round(100.0 * Failed / Requests, 2))
+| project Service, MinutesSinceSeen, Requests = coalesce(Requests, 0), Failed = coalesce(Failed, 0), FailedPct, p95ms
+| order by Service asc

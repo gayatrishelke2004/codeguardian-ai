@@ -1,0 +1,25 @@
+// CodeGuardian - Errors and Logs / Errors (click a row to load its trace)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+let SearchText = '';
+let AppiId = '';
+let LB = make_string(123);
+let RB = make_string(125);
+union
+    (exceptions | project timestamp, itemId, operation_Id, cloud_RoleName, Kind = "exception",
+        Summary = strcat(type, ": ", outerMessage)),
+    (requests | where success == false | project timestamp, itemId, operation_Id, cloud_RoleName,
+        Kind = "failed request", Summary = strcat(name, " -> ", resultCode)),
+    (dependencies | where success == false | project timestamp, itemId, operation_Id, cloud_RoleName,
+        Kind = "failed dependency", Summary = strcat(type, " ", target, " ", name, " -> ", resultCode))
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| where isempty(SearchText) or Summary has SearchText or operation_Id == SearchText
+| top 200 by timestamp desc
+| join kind=leftouter (traces | where tostring(customDimensions.scan_id) !in ("", "-")
+    | summarize scan_id = take_any(tostring(customDimensions.scan_id)) by operation_Id) on operation_Id
+| extend _sub = tostring(split(AppiId, "/")[2]), _rg = tostring(split(AppiId, "/")[4]), _app = tostring(split(AppiId, "/")[8])
+| extend Transaction = iff(isempty(AppiId), "", strcat("https://portal.azure.com/#blade/AppInsightsExtension/DetailsV2Blade/DataModel/",
+    url_encode_component(strcat(LB, '"eventId":"', itemId, '","timestamp":"', tostring(timestamp), '"', RB)),
+    "/ComponentId/",
+    url_encode_component(strcat(LB, '"Name":"', _app, '","ResourceGroup":"', _rg, '","SubscriptionId":"', _sub, '"', RB))))
+| project timestamp, Kind, Service = cloud_RoleName, Summary, scan_id, operation_Id, Transaction

@@ -1,0 +1,9 @@
+{
+  "policy": {
+    "_meta": {"description": "CodeGuardian local logs: keep 7 days (same idea as the 15d Prometheus retention)"},
+    "phases": {
+      "hot": {"actions": {}},
+      "delete": {"min_age": "7d", "actions": {"delete": {}}}
+    }
+  }
+}

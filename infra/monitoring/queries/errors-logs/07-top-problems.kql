@@ -1,0 +1,9 @@
+// CodeGuardian - Errors and Logs / Top problems
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+exceptions
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| summarize Count = count(), Services = make_set(cloud_RoleName, 5), LastSeen = max(timestamp),
+    Sample = take_any(outerMessage) by problemId
+| order by Count desc
+| take 25

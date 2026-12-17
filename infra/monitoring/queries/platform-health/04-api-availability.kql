@@ -1,0 +1,7 @@
+// CodeGuardian - Platform Health / API availability (%)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+requests
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| summarize Value = iff(count() == 0, real(null), round(100.0 * countif(success == true) / count(), 2))
+| extend Name = "API availability (%)", Target = "green >= 99% | amber >= 95% | red < 95%"

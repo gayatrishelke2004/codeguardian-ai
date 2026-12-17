@@ -12,7 +12,9 @@ from __future__ import annotations
 import asyncio
 import importlib
 import json
+import time
 
+from common import telemetry
 from common.config import get_settings
 
 _MODULES = {
@@ -58,7 +60,16 @@ class ToolClient:
         self.transport = transport or get_settings().tool_transport
 
     def call(self, server: str, tool: str, args: dict | None = None):
-        args = args or {}
+        t0 = time.perf_counter()
+        try:
+            out = self._call(server, tool, args or {})
+        except Exception:
+            telemetry.record_tool_call(server, tool, time.perf_counter() - t0, "error")
+            raise
+        telemetry.record_tool_call(server, tool, time.perf_counter() - t0, "ok")
+        return out
+
+    def _call(self, server: str, tool: str, args: dict):
         if self.transport == "mcp":
             return (
                 asyncio.run(_call_mcp(_url(server), tool, args))

@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: codeguardian
+    folder: CodeGuardian
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false   # dashboards are code: change build_grafana.py and run build.py
+    options:
+      path: /var/lib/grafana/dashboards

@@ -1,0 +1,74 @@
+# ELK stack (Elasticsearch + Logstash + Kibana, with Filebeat as the shipper) next to the CodeGuardian services.
+# Same container logs as Loki/Alloy, a second log backend you can run on its own or together with Grafana.
+# Run from the repository root:
+#   docker compose -f docker-compose.yml -f infra/monitoring/docker-compose.elk.yml up --build
+#   all of it:  ... -f infra/monitoring/docker-compose.monitoring.yml -f infra/monitoring/docker-compose.elk.yml up --build
+#   Kibana         http://localhost:5601   -> Dashboards -> "CodeGuardian - Logs (ELK)"
+#   Elasticsearch  http://localhost:9200/_cat/indices/codeguardian-logs-*?v
+#
+# Flow: service stdout (JSON from common/logging.py) -> Docker json-file log -> Filebeat -> Logstash (parse, map)
+#       -> Elasticsearch index codeguardian-logs-YYYY.MM.dd (7-day ILM delete) -> Kibana.
+# Local only: security is off and ports bind to 127.0.0.1. Needs about 3 GB of free RAM in Docker.
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELK_VERSION:-8.19.24}
+    environment:
+      discovery.type: single-node
+      cluster.name: codeguardian-elk
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    volumes: [elasticsearch:/usr/share/elasticsearch/data]
+    ports: ["127.0.0.1:9200:9200"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    restart: unless-stopped
+
+  # one-shot: ILM policy + index template in Elasticsearch, then data view / searches / dashboard in Kibana
+  elk-setup:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELK_VERSION:-8.19.24}
+    entrypoint: ["bash", "/setup/setup.sh"]
+    volumes: ["./infra/monitoring/elk:/setup:ro"]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+      kibana: {condition: service_started}
+    restart: "no"
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${ELK_VERSION:-8.19.24}
+    environment:
+      LS_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - ./infra/monitoring/elk/logstash/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./infra/monitoring/elk/logstash/pipeline:/usr/share/logstash/pipeline:ro
+    depends_on:
+      elk-setup: {condition: service_completed_successfully}   # index template exists before the first write
+    restart: unless-stopped
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:${ELK_VERSION:-8.19.24}
+    user: root                      # reads /var/lib/docker/containers and the Docker socket
+    command: ["filebeat", "-e", "--strict.perms=false"]
+    volumes:
+      - ./infra/monitoring/elk/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - filebeat:/usr/share/filebeat/data   # registry: no duplicate lines after a restart
+    depends_on: [logstash]
+    restart: unless-stopped
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${ELK_VERSION:-8.19.24}
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      TELEMETRY_OPTIN: "false"
+    ports: ["127.0.0.1:5601:5601"]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  elasticsearch: {}
+  filebeat: {}

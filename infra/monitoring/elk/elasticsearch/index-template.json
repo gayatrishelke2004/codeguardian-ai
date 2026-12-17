@@ -1,0 +1,48 @@
+{
+  "index_patterns": ["codeguardian-logs-*"],
+  "priority": 200,
+  "_meta": {"description": "CodeGuardian service logs shipped by Filebeat -> Logstash"},
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "index.lifecycle.name": "codeguardian-logs"
+    },
+    "mappings": {
+      "dynamic_templates": [
+        {"strings_as_keyword": {"match_mapping_type": "string", "mapping": {"type": "keyword", "ignore_above": 1024}}}
+      ],
+      "properties": {
+        "@timestamp": {"type": "date"},
+        "message": {"type": "text", "fields": {"keyword": {"type": "keyword", "ignore_above": 256}}},
+        "scan_id": {"type": "keyword"},
+        "service": {"properties": {"name": {"type": "keyword"}}},
+        "log": {"properties": {"level": {"type": "keyword"}, "logger": {"type": "keyword"}}},
+        "error": {"properties": {"stack_trace": {"type": "text"}}},
+        "cg": {
+          "properties": {
+            "seconds": {"type": "float", "ignore_malformed": true},
+            "prompt_tokens": {"type": "long", "ignore_malformed": true},
+            "completion_tokens": {"type": "long", "ignore_malformed": true},
+            "total_tokens": {"type": "long", "ignore_malformed": true},
+            "pr": {"type": "long", "ignore_malformed": true},
+            "repo": {"type": "keyword"},
+            "mode": {"type": "keyword"},
+            "decision": {"type": "keyword"},
+            "status": {"type": "keyword"},
+            "node": {"type": "keyword"},
+            "agent": {"type": "keyword"},
+            "skill": {"type": "keyword"},
+            "server": {"type": "keyword"},
+            "tool": {"type": "keyword"},
+            "model": {"type": "keyword"},
+            "outcome": {"type": "keyword"},
+            "ok": {"type": "keyword"},
+            "approved": {"type": "keyword"},
+            "user": {"type": "keyword"}
+          }
+        }
+      }
+    }
+  }
+}

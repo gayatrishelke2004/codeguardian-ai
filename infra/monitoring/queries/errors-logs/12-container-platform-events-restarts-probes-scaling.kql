@@ -1,0 +1,8 @@
+// CodeGuardian - Errors and Logs / Container platform events (restarts, probes, scaling)
+// Run in Application Insights > Logs (Log Analytics workspace); pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+ContainerAppSystemLogs_CL
+| where set_has_element(SvcSel, "*") or ContainerAppName_s in (SvcSel)
+| summarize Events = count(), LastSeen = max(TimeGenerated), Sample = take_any(Log_s)
+    by App = ContainerAppName_s, Reason = Reason_s, Type = Type_s
+| order by LastSeen desc

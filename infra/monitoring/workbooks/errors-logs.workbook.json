@@ -1,0 +1,782 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "# CodeGuardian - Errors and Logs\nWhat broke, where, and for which scan? Audience: engineer on call. Click a row in **Errors** to load that operation's full trace below, or open it in the end-to-end transaction view."
+            },
+            "name": "title"
+          },
+          {
+            "type": 11,
+            "content": {
+              "version": "LinkItem/1.0",
+              "style": "tabs",
+              "links": [
+                {
+                  "id": "798c5cc0-fd24-58da-a9a0-fd35302310bd",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_platform-health__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Platform Health",
+                  "style": "secondary"
+                },
+                {
+                  "id": "663880dc-dfdc-5dc6-be7b-b1b2f5e76ed3",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_agent-performance__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Agent Performance",
+                  "style": "secondary"
+                },
+                {
+                  "id": "e1366b85-228a-5ae8-b331-8f4e6e06eaf8",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_llm-usage-cost__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "LLM Usage and Cost",
+                  "style": "secondary"
+                },
+                {
+                  "id": "f41022a2-f037-5fc8-9843-06b522c1a706",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_pr-gate-quality__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "PR Gate and Quality",
+                  "style": "secondary"
+                },
+                {
+                  "id": "09f515d9-fc09-5c1f-8d91-c4f6548c6e29",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_errors-logs__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Errors and Logs",
+                  "style": "primary"
+                }
+              ]
+            },
+            "name": "nav"
+          }
+        ]
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "parameters": [
+          {
+            "id": "ad7f7410-5feb-5160-a79c-e48c5991e1db",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 43200000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "195e29ab-ce89-5a40-a4cb-587744c472b8",
+            "version": "KqlParameterItem/1.0",
+            "name": "AppInsights",
+            "label": "Application Insights",
+            "type": 5,
+            "isRequired": true,
+            "isHiddenWhenLocked": true,
+            "value": "__APPI_ID__",
+            "jsonData": "[{\"value\": \"__APPI_ID__\", \"selected\": true}]",
+            "typeSettings": {
+              "resourceTypeFilter": {
+                "microsoft.insights/components": true
+              },
+              "additionalResourceOptions": [],
+              "showDefault": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "80dbafbb-d093-5f01-9ac8-feeb85580140",
+            "version": "KqlParameterItem/1.0",
+            "name": "Service",
+            "label": "Service",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "\"",
+            "delimiter": ",",
+            "query": "union traces, requests\n| where timestamp {TimeRange}\n| distinct cloud_RoleName\n| where isnotempty(cloud_RoleName)\n| order by cloud_RoleName asc",
+            "crossComponentResources": [
+              "{AppInsights}"
+            ],
+            "queryType": 0,
+            "resourceType": "microsoft.insights/components",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "*",
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "859c88f9-9944-5bbb-b3a2-8d8d44069a64",
+            "version": "KqlParameterItem/1.0",
+            "name": "Repository",
+            "label": "Repository",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "\"",
+            "delimiter": ",",
+            "query": "traces\n| where timestamp {TimeRange}\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| distinct repo = tostring(customDimensions.repo)\n| where isnotempty(repo)\n| order by repo asc",
+            "crossComponentResources": [
+              "{AppInsights}"
+            ],
+            "queryType": 0,
+            "resourceType": "microsoft.insights/components",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "*",
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "fc600ab6-6a24-5013-876d-6ed2ab93f751",
+            "version": "KqlParameterItem/1.0",
+            "name": "Workspace",
+            "label": "Log Analytics",
+            "type": 5,
+            "isRequired": true,
+            "isHiddenWhenLocked": true,
+            "value": "__LAW_ID__",
+            "jsonData": "[{\"value\": \"__LAW_ID__\", \"selected\": true}]",
+            "typeSettings": {
+              "resourceTypeFilter": {
+                "microsoft.operationalinsights/workspaces": true
+              },
+              "additionalResourceOptions": [],
+              "showDefault": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "f9f98b8c-6668-53b4-8956-cbb7d98a8621",
+            "version": "KqlParameterItem/1.0",
+            "name": "MinLevel",
+            "label": "Min level",
+            "type": 2,
+            "isRequired": true,
+            "value": "2",
+            "jsonData": "[{\"value\": \"1\", \"label\": \"Information\"}, {\"value\": \"2\", \"label\": \"Warning\"}, {\"value\": \"3\", \"label\": \"Error\"}, {\"value\": \"4\", \"label\": \"Critical\"}]",
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "12ce5fa2-aeb8-5e4c-84ba-60dcc4724136",
+            "version": "KqlParameterItem/1.0",
+            "name": "SearchText",
+            "label": "Search text",
+            "type": 1,
+            "value": "",
+            "description": "Free text, e.g. a scan_id, an exception name or a file path",
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components"
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nexceptions\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| summarize Value = count()\n| extend Name = \"Exceptions\", Target = \"\"",
+        "size": 4,
+        "title": "Exceptions",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "01-exceptions"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nrequests\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| summarize Value = countif(success == false)\n| extend Name = \"Failed requests\", Target = \"\"",
+        "size": 4,
+        "title": "Failed requests",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "02-failed-requests"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\ndependencies\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| summarize Value = countif(success == false)\n| extend Name = \"Failed dependencies\", Target = \"\"",
+        "size": 4,
+        "title": "Failed dependencies",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "03-failed-dependencies"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\ntraces\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| summarize Value = countif(severityLevel >= 2)\n| extend Name = \"Warning+ log lines\", Target = \"\"",
+        "size": 4,
+        "title": "Warning+ log lines",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "04-warning-log-lines"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | summarize Value = countif(status == \"failed\")\n| extend Name = \"Fail-closed scans\", Target = \"scans blocked by an error\"",
+        "size": 4,
+        "title": "Fail-closed scans",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "05-fail-closed-scans"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet Grain = {TimeRange:grain};\nunion\n    (exceptions | extend Kind = \"exception\"),\n    (requests | where success == false | extend Kind = \"failed request\"),\n    (dependencies | where success == false | extend Kind = \"failed dependency\")\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| summarize Errors = count() by cloud_RoleName, bin(timestamp, Grain)",
+        "size": 0,
+        "title": "Errors over time by service",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "barchart"
+      },
+      "customWidth": "50",
+      "name": "06-errors-over-time-by-service"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nexceptions\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| summarize Count = count(), Services = make_set(cloud_RoleName, 5), LastSeen = max(timestamp),\n    Sample = take_any(outerMessage) by problemId\n| order by Count desc\n| take 25",
+        "size": 0,
+        "title": "Top problems",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "Count",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "red"
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "50",
+      "name": "07-top-problems"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet SearchText = '{SearchText:escape}';\nlet AppiId = '{AppInsights}';\nlet LB = make_string(123);\nlet RB = make_string(125);\nunion\n    (exceptions | project timestamp, itemId, operation_Id, cloud_RoleName, Kind = \"exception\",\n        Summary = strcat(type, \": \", outerMessage)),\n    (requests | where success == false | project timestamp, itemId, operation_Id, cloud_RoleName,\n        Kind = \"failed request\", Summary = strcat(name, \" -> \", resultCode)),\n    (dependencies | where success == false | project timestamp, itemId, operation_Id, cloud_RoleName,\n        Kind = \"failed dependency\", Summary = strcat(type, \" \", target, \" \", name, \" -> \", resultCode))\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| where isempty(SearchText) or Summary has SearchText or operation_Id == SearchText\n| top 200 by timestamp desc\n| join kind=leftouter (traces | where tostring(customDimensions.scan_id) !in (\"\", \"-\")\n    | summarize scan_id = take_any(tostring(customDimensions.scan_id)) by operation_Id) on operation_Id\n| extend _sub = tostring(split(AppiId, \"/\")[2]), _rg = tostring(split(AppiId, \"/\")[4]), _app = tostring(split(AppiId, \"/\")[8])\n| extend Transaction = iff(isempty(AppiId), \"\", strcat(\"https://portal.azure.com/#blade/AppInsightsExtension/DetailsV2Blade/DataModel/\",\n    url_encode_component(strcat(LB, '\"eventId\":\"', itemId, '\",\"timestamp\":\"', tostring(timestamp), '\"', RB)),\n    \"/ComponentId/\",\n    url_encode_component(strcat(LB, '\"Name\":\"', _app, '\",\"ResourceGroup\":\"', _rg, '\",\"SubscriptionId\":\"', _sub, '\"', RB))))\n| project timestamp, Kind, Service = cloud_RoleName, Summary, scan_id, operation_Id, Transaction",
+        "size": 0,
+        "title": "Errors (click a row to load its trace)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "Transaction",
+              "formatter": 7,
+              "formatOptions": {
+                "linkTarget": "Url",
+                "linkLabel": "Open end-to-end transaction"
+              }
+            },
+            {
+              "columnMatch": "Kind",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "exception",
+                    "representation": "4",
+                    "text": "{0}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "2",
+                    "text": "{0}"
+                  }
+                ]
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        },
+        "exportFieldName": "operation_Id",
+        "exportParameterName": "SelectedOp",
+        "exportDefaultValue": ""
+      },
+      "customWidth": "100",
+      "name": "08-errors-click-a-row-to-load-its-trace"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SelectedOp = '{SelectedOp}';\nunion requests, dependencies, traces, exceptions\n| where operation_Id == SelectedOp\n| extend Detail = case(\n    itemType == \"request\", strcat(name, \"  \", resultCode, \"  \", round(duration, 0), \" ms\"),\n    itemType == \"dependency\", strcat(type, \"  \", target, \"  \", name, \"  \", resultCode, \"  \", round(duration, 0), \" ms\"),\n    itemType == \"exception\", strcat(type, \": \", outerMessage),\n    message)\n| project timestamp, Service = cloud_RoleName, itemType, severityLevel, Detail\n| order by timestamp asc",
+        "size": 0,
+        "title": "Selected trace: every request, dependency, log and exception in the operation",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "100",
+      "name": "09-selected-trace-every-request-dependency-log-and-ex",
+      "conditionalVisibility": {
+        "parameterName": "SelectedOp",
+        "comparison": "isNotEqualTo",
+        "value": ""
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet MinLevel = toint('{MinLevel}');\nlet SearchText = '{SearchText:escape}';\ntraces\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| where severityLevel >= MinLevel\n| where isempty(SearchText) or message has SearchText or tostring(customDimensions.scan_id) == SearchText\n| project timestamp, Service = cloud_RoleName, severityLevel, message, scan_id = tostring(customDimensions.scan_id),\n    operation_Id\n| top 300 by timestamp desc",
+        "size": 0,
+        "title": "Application logs (warning and above, with scan_id)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "severityLevel",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": ">=",
+                    "thresholdValue": "3",
+                    "representation": "redBright",
+                    "text": "{0}"
+                  },
+                  {
+                    "operator": ">=",
+                    "thresholdValue": "2",
+                    "representation": "orange",
+                    "text": "{0}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "gray",
+                    "text": "{0}"
+                  }
+                ]
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "100",
+      "name": "10-application-logs-warning-and-above-with-scan-id"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet SearchText = '{SearchText:escape}';\nContainerAppConsoleLogs_CL\n| where set_has_element(SvcSel, \"*\") or ContainerAppName_s in (SvcSel)\n| extend j = parse_json(Log_s)\n| extend level = tostring(j.level), msg = tostring(j.msg), scan_id = tostring(j.scan_id)\n| where level in (\"WARNING\", \"ERROR\", \"CRITICAL\") or Log_s has_any (\"Traceback\", \"Error\", \"Exception\")\n| where isempty(SearchText) or Log_s has SearchText\n| project TimeGenerated, App = ContainerAppName_s, level, scan_id, Message = iff(isempty(msg), Log_s, msg)\n| top 200 by TimeGenerated desc",
+        "size": 0,
+        "title": "Container console logs (stdout JSON, includes crashes before App Insights starts)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "{Workspace}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "60",
+      "name": "11-container-console-logs-stdout-json-includes-crashe"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nContainerAppSystemLogs_CL\n| where set_has_element(SvcSel, \"*\") or ContainerAppName_s in (SvcSel)\n| summarize Events = count(), LastSeen = max(TimeGenerated), Sample = take_any(Log_s)\n    by App = ContainerAppName_s, Reason = Reason_s, Type = Type_s\n| order by LastSeen desc",
+        "size": 0,
+        "title": "Container platform events (restarts, probes, scaling)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "{Workspace}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "40",
+      "name": "12-container-platform-events-restarts-probes-scaling"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "### Application map\nDependency graph built from `dependencies` (A2A, MCP, Azure OpenAI, Cosmos, Blob). Each node is a service (`cloud_RoleName` = `OTEL_SERVICE_NAME`)."
+      },
+      "name": "13-text"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet edges = dependencies\n    | where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n    | extend Target = extract(\"^([^.:/]+)\", 1, target)\n    | where isnotempty(Target)\n    | summarize Calls = count(), Failed = countif(success == false) by Source = cloud_RoleName, Target;\nlet nodes = union (edges | project Id = Source), (edges | project Id = Target)\n    | distinct Id\n    | join kind=leftouter (requests | summarize Requests = count(), FailedRequests = countif(success == false)\n        by Id = cloud_RoleName) on Id\n    | project Id, Name = Id, Requests = coalesce(Requests, 0), FailedRequests = coalesce(FailedRequests, 0);\nunion nodes, (edges | project SourceId = Source, TargetId = Target, Calls, Failed)",
+        "size": 1,
+        "title": "Service dependency graph",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "graph",
+        "graphSettings": {
+          "type": 0,
+          "topContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "centerContent": {
+            "columnMatch": "Requests",
+            "formatter": 1,
+            "numberFormat": {
+              "unit": 17,
+              "options": {
+                "maximumSignificantDigits": 3
+              }
+            }
+          },
+          "bottomContent": {
+            "columnMatch": "FailedRequests",
+            "formatter": 1
+          },
+          "nodeIdField": "Id",
+          "sourceIdField": "SourceId",
+          "targetIdField": "TargetId",
+          "graphOrientation": 3,
+          "showOrientationToggles": false,
+          "staticNodeSize": 100,
+          "hivesMargin": 5
+        }
+      },
+      "customWidth": "70",
+      "name": "14-service-dependency-graph"
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "list",
+        "links": [
+          {
+            "id": "0be20a85-ba65-5d70-b4b7-2bb7cb109699",
+            "cellValue": "https://portal.azure.com/#@/resource{AppInsights}/applicationMap",
+            "linkTarget": "Url",
+            "linkLabel": "Open the Application Insights Application map",
+            "style": "link"
+          },
+          {
+            "id": "6d0b68df-c9a6-5aa2-b492-8d05be3c4a67",
+            "cellValue": "https://portal.azure.com/#@/resource{AppInsights}/searchV1",
+            "linkTarget": "Url",
+            "linkLabel": "Open Transaction search (all operations)",
+            "style": "link"
+          }
+        ]
+      },
+      "name": "15-links"
+    }
+  ],
+  "fallbackResourceIds": [
+    "__APPI_ID__"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

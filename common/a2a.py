@@ -19,6 +19,7 @@ from typing import Callable
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 
+from common import telemetry
 from common.config import get_settings
 from common.logging import correlation_id, setup
 
@@ -33,6 +34,7 @@ def build_agent_app(
     url_env: str = "",
 ) -> FastAPI:
     app = FastAPI(title=name)
+    telemetry.instrument_app(app)
     skill_docs = skill_docs or {}
 
     @app.get("/health")
@@ -73,11 +75,14 @@ def build_agent_app(
         task_id = str(uuid.uuid4())
         if skill not in skills:
             return _task(rpc_id, task_id, msg, "failed", error=f"unknown skill {skill}")
+        t0 = time.perf_counter()
         try:
             out = skills[skill](payload)
+            telemetry.record_agent_call(name, skill, time.perf_counter() - t0, "ok")
             return _task(rpc_id, task_id, msg, "completed", output=out)
         except Exception as exc:  # report failure as a failed task, not an HTTP 500
             log.exception("skill %s failed", skill)
+            telemetry.record_agent_call(name, skill, time.perf_counter() - t0, "error")
             return _task(rpc_id, task_id, msg, "failed", error=str(exc))
 
     return app

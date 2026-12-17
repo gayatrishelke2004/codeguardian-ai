@@ -1,0 +1,7 @@
+// CodeGuardian - Platform Health / Exceptions
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+exceptions
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| summarize Value = count()
+| extend Name = "Exceptions", Target = "all services"

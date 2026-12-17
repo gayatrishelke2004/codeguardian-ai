@@ -19,8 +19,9 @@ from typing import Annotated, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send, interrupt
 
+from common import telemetry
 from common.config import get_settings
-from common.logging import correlation_id, log_event, setup
+from common.logging import correlation_id, setup
 from common.models import Finding, Override, utcnow
 from common.storage import get_store
 from common.tools import ToolClient
@@ -45,6 +46,7 @@ class ScanState(TypedDict, total=False):
     groups: list[list[str]]
     check_run_id: int | None
     deadline: float
+    started_at: float
     candidate_findings: Annotated[list, operator.add]  # reducer merges parallel scan results
     scan_meta: Annotated[list, operator.add]
     validated_findings: list
@@ -76,6 +78,11 @@ def save_run(scan_id: str, **fields) -> None:
     store.upsert("runs", run)
 
 
+def _elapsed(state: ScanState) -> float | None:
+    started = state.get("started_at")
+    return round(time.time() - started, 2) if started else None
+
+
 def guarded(name: str):
     """Wrap a node: correlation id, deadline check, progress record, errors -> failed (fail closed)."""
 
@@ -90,8 +97,9 @@ def guarded(name: str):
                 out = fn(state) or {}
             except Exception as exc:
                 log.exception("node %s failed", name)
+                telemetry.record_node(name, time.time() - t0, ok=False)
                 return {"failed": True, "errors": [f"{name}: {exc}"]}
-            log_event(log, f"node {name} done", node=name, seconds=round(time.time() - t0, 2))
+            telemetry.record_node(name, time.time() - t0, ok=True)
             return out
 
         wrapper.__name__ = name
@@ -129,7 +137,11 @@ def _neighbours(repo_id: str, changed: list[str], inventory: list[str]) -> list[
 @guarded("prepare_repo")
 def prepare_repo(state: ScanState):
     s = get_settings()
-    out: dict = {"deadline": state.get("deadline") or time.time() + s.scan_timeout_seconds, "retry_count": 0}
+    out: dict = {
+        "deadline": state.get("deadline") or time.time() + s.scan_timeout_seconds,
+        "started_at": state.get("started_at") or time.time(),
+        "retry_count": 0,
+    }
     if (
         state.get("mode") == "pr"
         and state.get("repo_full_name")
@@ -315,7 +327,19 @@ def publish(state: ScanState):
         counts=es["counts_by_severity"],
         risk=es["overall_risk"],
     )
-    log_event(log, "scan completed", decision=state.get("decision"), **es["counts_by_severity"])
+    telemetry.record_scan(
+        repo=telemetry.repo_label(state.get("repo_full_name"), state.get("repo")),
+        mode=state.get("mode", "full"),
+        decision=state.get("decision") or "none",
+        status="completed",
+        seconds=_elapsed(state),
+        pr_number=state.get("pr_number"),
+        counts=es["counts_by_severity"],
+        risk=es.get("overall_risk"),
+        report_url=report_url,
+        files=len(state.get("file_inventory") or []),
+        retries=state.get("retry_count", 0),
+    )
     return {"report_links": links}
 
 
@@ -365,8 +389,10 @@ def human_review(state: ScanState):
             "question": "Override the block? Provide user and reason.",
         }
     )
+    repo = telemetry.repo_label(state.get("repo_full_name"), state.get("repo"))
     if not answer or not answer.get("approve"):
         save_run(state["scan_id"], status="blocked", override_declined=True)
+        telemetry.record_override(repo, False, state.get("pr_number"), (answer or {}).get("user"))
         return {}
     ov = Override(scan_id=state["scan_id"], user=answer["user"], reason=answer["reason"])
     get_store().upsert("runs", {"id": f"override-{state['scan_id']}", **ov.model_dump()})
@@ -384,6 +410,7 @@ def human_review(state: ScanState):
             },
         )
     save_run(state["scan_id"], status="approved_by_override", decision="approve_override", override=ov.model_dump())
+    telemetry.record_override(repo, True, state.get("pr_number"), ov.user)
     return {"decision": "approve_override", "override": ov.model_dump()}
 
 
@@ -408,7 +435,15 @@ def fail(state: ScanState):
         except Exception:
             log.exception("could not publish fail-closed result")
     save_run(state["scan_id"], status="failed", decision="block", errors=errors)
-    log_event(log, "scan failed (fail closed)", errors=errors[:3])
+    telemetry.record_scan(
+        repo=telemetry.repo_label(state.get("repo_full_name"), state.get("repo")),
+        mode=state.get("mode", "full"),
+        decision="block",
+        status="failed",
+        seconds=_elapsed(state),
+        pr_number=state.get("pr_number"),
+        errors=errors[:3],
+    )
     return {"decision": "block", "gate": gate}
 
 

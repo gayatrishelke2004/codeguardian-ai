@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeGuardian AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="CodeGuardian AI home">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 2 4 7v8c0 7.2 5 13.3 12 15 7-1.7 12-7.8 12-15V7L16 2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M10.5 16.5 14.2 20l7.3-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>CodeGuardian</span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#/" data-nav="overview">Overview</a>
+    <a href="#/new" data-nav="new">New scan</a>
+    <a href="/docs" target="_blank" rel="noopener">API</a>
+  </nav>
+  <span class="health" id="health" role="status">Checking server</span>
+</header>
+
+<main id="main" tabindex="-1"></main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<template id="tpl-empty">
+  <section class="empty">
+    <h2>No scans yet</h2>
+    <p>Start a scan of the seeded test project to see CodeGuardian find, validate and report issues.</p>
+    <a class="btn primary" href="#/new">Start a scan</a>
+  </section>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>

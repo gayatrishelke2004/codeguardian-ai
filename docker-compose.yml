@@ -15,42 +15,52 @@ x-common: &common
     REPORT_A2A_URL: http://report-agent:8000
     REPORT_VALIDATOR_A2A_URL: http://report-validator-agent:8000
     PRGATE_A2A_URL: http://pr-gate-agent:8000
+    METRICS_PORT: "9464"          # Prometheus /metrics (internal network only; see infra/monitoring)
   restart: unless-stopped
 
 services:
   repo-mcp:
     <<: *common
+    environment: {<<: *env, OTEL_SERVICE_NAME: repo-mcp}   # App Insights role name + Prometheus service
     build: {context: ., dockerfile: mcp_servers/repo_mcp/Dockerfile}
     volumes: [work:/work, ./evaluation:/samples:ro]
     ports: ["8101:8000"]          # published only so you can use the MCP Inspector
   analysis-mcp:
     <<: *common
+    environment: {<<: *env, OTEL_SERVICE_NAME: analysis-mcp}   # App Insights role name + Prometheus service
     build: {context: ., dockerfile: mcp_servers/analysis_mcp/Dockerfile}
     volumes: [work:/work]
     ports: ["8102:8000"]
   github-mcp:
     <<: *common
+    environment: {<<: *env, OTEL_SERVICE_NAME: github-mcp}   # App Insights role name + Prometheus service
     build: {context: ., dockerfile: mcp_servers/github_mcp/Dockerfile}
     volumes: [data:/data]
   scanner-agent:
     <<: *common
+    environment: {<<: *env, OTEL_SERVICE_NAME: scanner-agent}   # App Insights role name + Prometheus service
     build: {context: ., dockerfile: services/scanner_agent/Dockerfile}
   validator-agent:
     <<: *common
+    environment: {<<: *env, OTEL_SERVICE_NAME: validator-agent}   # App Insights role name + Prometheus service
     build: {context: ., dockerfile: services/validator_agent/Dockerfile}
     volumes: [data:/data]         # reads feedback + findings history (local JSON store)
   report-agent:
     <<: *common
+    environment: {<<: *env, OTEL_SERVICE_NAME: report-agent}   # App Insights role name + Prometheus service
     build: {context: ., dockerfile: services/report_agent/Dockerfile}
     volumes: [data:/data]         # writes reports (Blob Storage in Azure)
   report-validator-agent:
     <<: *common
+    environment: {<<: *env, OTEL_SERVICE_NAME: report-validator-agent}   # App Insights role name + Prometheus service
     build: {context: ., dockerfile: services/report_validator_agent/Dockerfile}
   pr-gate-agent:
     <<: *common
+    environment: {<<: *env, OTEL_SERVICE_NAME: pr-gate-agent}   # App Insights role name + Prometheus service
     build: {context: ., dockerfile: services/pr_gate_agent/Dockerfile}
   orchestrator:
     <<: *common
+    environment: {<<: *env, OTEL_SERVICE_NAME: orchestrator}   # App Insights role name + Prometheus service
     build: {context: ., dockerfile: services/orchestrator/Dockerfile}
     volumes: [data:/data]
     ports: ["8000:8000"]

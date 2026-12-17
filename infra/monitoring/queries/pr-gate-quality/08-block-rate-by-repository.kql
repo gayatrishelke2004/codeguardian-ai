@@ -1,0 +1,26 @@
+// CodeGuardian - PR Gate and Quality / Block rate by repository
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let RepoSel = dynamic(["*"]);
+let Scans = traces
+| where tostring(customDimensions.event) in ("scan completed", "scan failed (fail closed)")
+| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),
+    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),
+    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),
+    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),
+    report_url = tostring(customDimensions.report_url),
+    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),
+    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)
+| where set_has_element(RepoSel, "*") or repo in (RepoSel);
+let Overrides = traces
+| where tostring(customDimensions.event) == "pr override"
+| extend repo = tostring(customDimensions.repo), approved = tostring(customDimensions.approved) =~ "true",
+    pr = tostring(customDimensions.pr), user = tostring(customDimensions.user)
+| where set_has_element(RepoSel, "*") or repo in (RepoSel);
+Scans
+| where mode == "pr"
+| summarize PRChecks = count(), Blocks = countif(decision == "block"), Warnings = countif(decision == "approve_with_warnings"),
+    FailClosed = countif(status == "failed"), p95s = round(percentile(seconds, 95), 1) by repo
+| join kind=leftouter (Overrides | summarize Overrides = countif(approved) by repo) on repo
+| extend BlockRatePct = round(100.0 * Blocks / PRChecks, 1), Overrides = coalesce(Overrides, 0)
+| project repo, PRChecks, Blocks, BlockRatePct, Warnings, FailClosed, Overrides, p95s
+| order by BlockRatePct desc

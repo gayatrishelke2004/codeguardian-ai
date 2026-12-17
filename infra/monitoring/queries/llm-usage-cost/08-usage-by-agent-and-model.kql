@@ -1,0 +1,31 @@
+// CodeGuardian - LLM Usage and Cost / Usage by agent and model
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let RepoSel = dynamic(["*"]);
+let SvcSel = dynamic(["*"]);
+let PromptPrice = 0.0025;
+let CompletionPrice = 0.01;
+let Scans = traces
+| where tostring(customDimensions.event) in ("scan completed", "scan failed (fail closed)")
+| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),
+    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),
+    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),
+    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),
+    report_url = tostring(customDimensions.report_url),
+    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),
+    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)
+| where set_has_element(RepoSel, "*") or repo in (RepoSel);
+let LlmCalls = traces
+| where tostring(customDimensions.event) == "llm call"
+| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),
+    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),
+    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),
+    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id
+| where set_has_element(RepoSel, "*") or repo in (RepoSel);
+LlmCalls
+| summarize Calls = count(), Prompt = sum(prompt_tokens), Completion = sum(completion_tokens),
+    AvgTokensPerCall = round(avg(total_tokens), 0), p95LatencyS = round(percentile(seconds, 95), 2),
+    Throttled = countif(outcome == "throttled"), Errors = countif(outcome == "error") by agent, model
+| extend CostUSD = round(Prompt / 1000.0 * PromptPrice + Completion / 1000.0 * CompletionPrice, 3)
+| order by CostUSD desc

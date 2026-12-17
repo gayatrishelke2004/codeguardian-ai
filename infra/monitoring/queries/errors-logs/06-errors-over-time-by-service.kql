@@ -1,0 +1,10 @@
+// CodeGuardian - Errors and Logs / Errors over time by service
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+let Grain = 1h;
+union
+    (exceptions | extend Kind = "exception"),
+    (requests | where success == false | extend Kind = "failed request"),
+    (dependencies | where success == false | extend Kind = "failed dependency")
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| summarize Errors = count() by cloud_RoleName, bin(timestamp, Grain)

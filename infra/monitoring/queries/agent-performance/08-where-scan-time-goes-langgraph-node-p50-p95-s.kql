@@ -1,0 +1,8 @@
+// CodeGuardian - Agent Performance / Where scan time goes: LangGraph node p50 / p95 (s)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let Nodes = traces
+| where tostring(customDimensions.event) == "node done"
+| extend node = tostring(customDimensions.node), seconds = todouble(customDimensions.seconds),
+    ok = tostring(customDimensions.ok) =~ "true", scan_id = tostring(customDimensions.scan_id);
+Nodes | summarize p50 = round(percentile(seconds, 50), 2), p95 = round(percentile(seconds, 95), 2) by node
+| order by p95 desc

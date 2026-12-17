@@ -1,0 +1,818 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "# CodeGuardian - Platform Health\nIs CodeGuardian up, how busy is it, and how fast are scans? Audience: everyone, first stop for a manager. Filters: time range, service, repository."
+            },
+            "name": "title"
+          },
+          {
+            "type": 11,
+            "content": {
+              "version": "LinkItem/1.0",
+              "style": "tabs",
+              "links": [
+                {
+                  "id": "37dd23fc-5839-5244-89ab-47c3db2a82f7",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_platform-health__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Platform Health",
+                  "style": "primary"
+                },
+                {
+                  "id": "92c11aa0-f1f3-5795-afb5-cad05ad654a0",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_agent-performance__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Agent Performance",
+                  "style": "secondary"
+                },
+                {
+                  "id": "821ad4f3-3c89-597f-b14f-86a81f0b9ab1",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_llm-usage-cost__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "LLM Usage and Cost",
+                  "style": "secondary"
+                },
+                {
+                  "id": "8633eb8c-e42b-5aab-bcf5-43c199623533",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_pr-gate-quality__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "PR Gate and Quality",
+                  "style": "secondary"
+                },
+                {
+                  "id": "57121d35-b23a-5c0d-8339-a6bd38fd6368",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_errors-logs__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Errors and Logs",
+                  "style": "secondary"
+                }
+              ]
+            },
+            "name": "nav"
+          }
+        ]
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "parameters": [
+          {
+            "id": "c90f9f81-f46a-590c-b7ea-fc33ffce18af",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 43200000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "f0469467-9662-5c36-92a4-2c2d32fc7b1f",
+            "version": "KqlParameterItem/1.0",
+            "name": "AppInsights",
+            "label": "Application Insights",
+            "type": 5,
+            "isRequired": true,
+            "isHiddenWhenLocked": true,
+            "value": "__APPI_ID__",
+            "jsonData": "[{\"value\": \"__APPI_ID__\", \"selected\": true}]",
+            "typeSettings": {
+              "resourceTypeFilter": {
+                "microsoft.insights/components": true
+              },
+              "additionalResourceOptions": [],
+              "showDefault": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "0280ea88-5e99-5ade-a9b3-777257f44c60",
+            "version": "KqlParameterItem/1.0",
+            "name": "Service",
+            "label": "Service",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "\"",
+            "delimiter": ",",
+            "query": "union traces, requests\n| where timestamp {TimeRange}\n| distinct cloud_RoleName\n| where isnotempty(cloud_RoleName)\n| order by cloud_RoleName asc",
+            "crossComponentResources": [
+              "{AppInsights}"
+            ],
+            "queryType": 0,
+            "resourceType": "microsoft.insights/components",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "*",
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "64f03adf-ddcd-5495-8ca1-f0f7227805f7",
+            "version": "KqlParameterItem/1.0",
+            "name": "Repository",
+            "label": "Repository",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "\"",
+            "delimiter": ",",
+            "query": "traces\n| where timestamp {TimeRange}\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| distinct repo = tostring(customDimensions.repo)\n| where isnotempty(repo)\n| order by repo asc",
+            "crossComponentResources": [
+              "{AppInsights}"
+            ],
+            "queryType": 0,
+            "resourceType": "microsoft.insights/components",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "*",
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "45970324-b08c-5111-a701-7c5d6cd0121d",
+            "version": "KqlParameterItem/1.0",
+            "name": "ContainerApps",
+            "label": "Container apps",
+            "type": 5,
+            "isRequired": true,
+            "multiSelect": true,
+            "query": "resources\n| where type =~ 'microsoft.app/containerapps'\n| where resourceGroup =~ '__RG__'\n| project id",
+            "crossComponentResources": [
+              "/subscriptions/__SUB__"
+            ],
+            "queryType": 1,
+            "resourceType": "microsoft.resourcegraph/resources",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "quote": "",
+            "delimiter": ",",
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components"
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | summarize Value = count()\n| extend Name = \"Scans\", Target = \"completed + failed\"",
+        "size": 4,
+        "title": "Scans",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "01-scans"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | summarize Value = iff(count() == 0, real(null), round(100.0 * countif(status == \"failed\") / count(), 1))\n| extend Name = \"Scan failure rate (%)\", Target = \"green < 2% | amber < 5% | red >= 5%\"",
+        "size": 4,
+        "title": "Scan failure rate (%)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 18,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 1
+              }
+            },
+            "formatOptions": {
+              "thresholdsOptions": "colors",
+              "thresholdsGrid": [
+                {
+                  "operator": "<",
+                  "thresholdValue": "2",
+                  "representation": "green",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "<",
+                  "thresholdValue": "5",
+                  "representation": "orange",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "Default",
+                  "thresholdValue": null,
+                  "representation": "redBright",
+                  "text": "{0}{1}"
+                }
+              ]
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "02-scan-failure-rate"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | summarize Value = round(percentile(seconds, 95), 1)\n| extend Name = \"p95 scan duration (s)\", Target = \"green < 120s | amber < 300s | red >= 300s\"",
+        "size": 4,
+        "title": "p95 scan duration (s)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 18,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 1
+              }
+            },
+            "formatOptions": {
+              "thresholdsOptions": "colors",
+              "thresholdsGrid": [
+                {
+                  "operator": "<",
+                  "thresholdValue": "120",
+                  "representation": "green",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "<",
+                  "thresholdValue": "300",
+                  "representation": "orange",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "Default",
+                  "thresholdValue": null,
+                  "representation": "redBright",
+                  "text": "{0}{1}"
+                }
+              ]
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "03-p95-scan-duration-s"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nrequests\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| summarize Value = iff(count() == 0, real(null), round(100.0 * countif(success == true) / count(), 2))\n| extend Name = \"API availability (%)\", Target = \"green >= 99% | amber >= 95% | red < 95%\"",
+        "size": 4,
+        "title": "API availability (%)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 18,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 2
+              }
+            },
+            "formatOptions": {
+              "thresholdsOptions": "colors",
+              "thresholdsGrid": [
+                {
+                  "operator": ">=",
+                  "thresholdValue": "99",
+                  "representation": "green",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": ">=",
+                  "thresholdValue": "95",
+                  "representation": "orange",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "Default",
+                  "thresholdValue": null,
+                  "representation": "redBright",
+                  "text": "{0}{1}"
+                }
+              ]
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "04-api-availability"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nexceptions\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| summarize Value = count()\n| extend Name = \"Exceptions\", Target = \"all services\"",
+        "size": 4,
+        "title": "Exceptions",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "05-exceptions"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Grain = {TimeRange:grain};\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans\n| extend outcome = iff(status == \"failed\", \"failed (fail closed)\", decision)\n| summarize Scans = count() by outcome, bin(timestamp, Grain)",
+        "size": 0,
+        "title": "Scans over time by outcome",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "barchart",
+        "chartSettings": {
+          "group": "outcome",
+          "createOtherGroup": 0
+        }
+      },
+      "customWidth": "50",
+      "name": "06-scans-over-time-by-outcome"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Grain = {TimeRange:grain};\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans\n| summarize p50 = percentile(seconds, 50), p95 = percentile(seconds, 95) by bin(timestamp, Grain)",
+        "size": 0,
+        "title": "Scan duration p50 / p95 (s)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "timechart"
+      },
+      "customWidth": "50",
+      "name": "07-scan-duration-p50-p95-s"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nunion traces, requests\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| summarize LastSeen = max(timestamp) by Service = cloud_RoleName\n| join kind=leftouter (requests | where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n    | summarize Requests = count(), Failed = countif(success == false), p95ms = round(percentile(duration, 95), 0)\n      by Service = cloud_RoleName) on Service\n| extend MinutesSinceSeen = datetime_diff(\"minute\", now(), LastSeen),\n    FailedPct = iff(Requests == 0, real(0), round(100.0 * Failed / Requests, 2))\n| project Service, MinutesSinceSeen, Requests = coalesce(Requests, 0), Failed = coalesce(Failed, 0), FailedPct, p95ms\n| order by Service asc",
+        "size": 0,
+        "title": "Service health (last seen, requests, failures, latency)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "MinutesSinceSeen",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "<=",
+                    "thresholdValue": "15",
+                    "representation": "green",
+                    "text": "{0} min"
+                  },
+                  {
+                    "operator": "<=",
+                    "thresholdValue": "60",
+                    "representation": "orange",
+                    "text": "{0} min"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "redBright",
+                    "text": "{0} min"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "FailedPct",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "<",
+                    "thresholdValue": "1",
+                    "representation": "green",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "<",
+                    "thresholdValue": "5",
+                    "representation": "orange",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "redBright",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "Requests",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "blue"
+              }
+            },
+            {
+              "columnMatch": "p95ms",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "orange"
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "60",
+      "name": "08-service-health-last-seen-requests-failures-latency"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet Grain = {TimeRange:grain};\nrequests\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| summarize Requests = count() by cloud_RoleName, bin(timestamp, Grain)",
+        "size": 0,
+        "title": "Requests per minute by service",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "timechart"
+      },
+      "customWidth": "40",
+      "name": "09-requests-per-minute-by-service"
+    },
+    {
+      "type": 10,
+      "content": {
+        "chartId": "workbookf665e68a-9b8f-5b5b-8e75-1d34d5d5769e",
+        "version": "MetricsItem/2.0",
+        "size": 0,
+        "chartType": 2,
+        "resourceType": "microsoft.app/containerapps",
+        "metricScope": 0,
+        "resourceParameter": "ContainerApps",
+        "resourceIds": [
+          "{ContainerApps}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "metrics": [
+          {
+            "namespace": "microsoft.app/containerapps",
+            "metric": "microsoft.app/containerapps--Replicas",
+            "aggregation": 3
+          }
+        ],
+        "title": "Replicas (max)",
+        "gridSettings": {
+          "rowLimit": 10000
+        }
+      },
+      "customWidth": "25",
+      "name": "10-replicas-max"
+    },
+    {
+      "type": 10,
+      "content": {
+        "chartId": "workbookc383ab04-4641-5e2e-b14b-7a6d3c8f88fe",
+        "version": "MetricsItem/2.0",
+        "size": 0,
+        "chartType": 2,
+        "resourceType": "microsoft.app/containerapps",
+        "metricScope": 0,
+        "resourceParameter": "ContainerApps",
+        "resourceIds": [
+          "{ContainerApps}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "metrics": [
+          {
+            "namespace": "microsoft.app/containerapps",
+            "metric": "microsoft.app/containerapps--CpuPercentage",
+            "aggregation": 4
+          }
+        ],
+        "title": "CPU % (avg)",
+        "gridSettings": {
+          "rowLimit": 10000
+        }
+      },
+      "customWidth": "25",
+      "name": "11-cpu-avg"
+    },
+    {
+      "type": 10,
+      "content": {
+        "chartId": "workbook96cbaf82-f43c-50ad-8185-4c346143d02e",
+        "version": "MetricsItem/2.0",
+        "size": 0,
+        "chartType": 2,
+        "resourceType": "microsoft.app/containerapps",
+        "metricScope": 0,
+        "resourceParameter": "ContainerApps",
+        "resourceIds": [
+          "{ContainerApps}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "metrics": [
+          {
+            "namespace": "microsoft.app/containerapps",
+            "metric": "microsoft.app/containerapps--MemoryPercentage",
+            "aggregation": 4
+          }
+        ],
+        "title": "Memory % (avg)",
+        "gridSettings": {
+          "rowLimit": 10000
+        }
+      },
+      "customWidth": "25",
+      "name": "12-memory-avg"
+    },
+    {
+      "type": 10,
+      "content": {
+        "chartId": "workbook0ff4a228-8640-58d5-9481-8110826fa005",
+        "version": "MetricsItem/2.0",
+        "size": 0,
+        "chartType": 2,
+        "resourceType": "microsoft.app/containerapps",
+        "metricScope": 0,
+        "resourceParameter": "ContainerApps",
+        "resourceIds": [
+          "{ContainerApps}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "metrics": [
+          {
+            "namespace": "microsoft.app/containerapps",
+            "metric": "microsoft.app/containerapps--RestartCount",
+            "aggregation": 1
+          }
+        ],
+        "title": "Container restarts",
+        "gridSettings": {
+          "rowLimit": 10000
+        }
+      },
+      "customWidth": "25",
+      "name": "13-container-restarts"
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "list",
+        "links": [
+          {
+            "id": "5fb5d85e-c52c-5e7a-8da8-65d91a8ccc20",
+            "cellValue": "https://portal.azure.com/#@/resource{AppInsights}/applicationMap",
+            "linkTarget": "Url",
+            "linkLabel": "Open Application map (all services and their calls)",
+            "style": "link"
+          },
+          {
+            "id": "421e1969-622c-5a0b-ac87-a077ff469cd3",
+            "cellValue": "https://portal.azure.com/#@/resource{AppInsights}/searchV1",
+            "linkTarget": "Url",
+            "linkLabel": "Open Transaction search",
+            "style": "link"
+          }
+        ]
+      },
+      "name": "14-links"
+    }
+  ],
+  "fallbackResourceIds": [
+    "__APPI_ID__"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

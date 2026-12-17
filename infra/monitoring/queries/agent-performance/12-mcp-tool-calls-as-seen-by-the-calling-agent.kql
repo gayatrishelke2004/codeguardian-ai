@@ -1,0 +1,11 @@
+// CodeGuardian - Agent Performance / MCP tool calls (as seen by the calling agent)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+let ToolCalls = traces
+| where tostring(customDimensions.event) == "tool call"
+| extend server = tostring(customDimensions.server), tool = tostring(customDimensions.tool),
+    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome)
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel);
+ToolCalls
+| summarize Calls = count(), Errors = countif(outcome != "ok"), p95s = round(percentile(seconds, 95), 2) by server, tool
+| order by p95s desc

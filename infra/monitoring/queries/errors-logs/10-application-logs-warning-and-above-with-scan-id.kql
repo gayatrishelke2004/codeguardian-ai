@@ -1,0 +1,12 @@
+// CodeGuardian - Errors and Logs / Application logs (warning and above, with scan_id)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+let MinLevel = 2;
+let SearchText = '';
+traces
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| where severityLevel >= MinLevel
+| where isempty(SearchText) or message has SearchText or tostring(customDimensions.scan_id) == SearchText
+| project timestamp, Service = cloud_RoleName, severityLevel, message, scan_id = tostring(customDimensions.scan_id),
+    operation_Id
+| top 300 by timestamp desc

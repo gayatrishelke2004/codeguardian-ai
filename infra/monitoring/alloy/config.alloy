@@ -1,0 +1,45 @@
+// Grafana Alloy: ship CodeGuardian container stdout (JSON logs from common/logging.py) to Loki.
+// Labels: app="codeguardian", service=<compose service>, level=<log level>. scan_id stays in the line
+// (high cardinality) and is filtered with `| json | scan_id="..."` or `|= "<scan_id>"`.
+
+discovery.docker "compose" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "codeguardian" {
+  targets = discovery.docker.compose.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  // keep application containers only (not the monitoring stack itself)
+  rule {
+    source_labels = ["service"]
+    regex         = "orchestrator|.*-agent|.*-mcp"
+    action        = "keep"
+  }
+}
+
+loki.source.docker "codeguardian" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.codeguardian.output
+  labels     = {app = "codeguardian"}
+  forward_to = [loki.process.json.receiver]
+}
+
+loki.process "json" {
+  stage.json {
+    expressions = {level = "level"}
+  }
+  stage.labels {
+    values = {level = ""}
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

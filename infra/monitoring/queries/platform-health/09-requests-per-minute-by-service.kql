@@ -1,0 +1,7 @@
+// CodeGuardian - Platform Health / Requests per minute by service
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+let Grain = 1h;
+requests
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| summarize Requests = count() by cloud_RoleName, bin(timestamp, Grain)

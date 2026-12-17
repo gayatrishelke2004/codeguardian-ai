@@ -14,6 +14,7 @@ import re
 
 from pydantic import BaseModel, Field
 
+from common import telemetry
 from common.llm import get_chat_model
 from common.logging import log_event, setup
 from common.models import SEVERITY_RANK, Category, Finding, Severity
@@ -114,6 +115,7 @@ class ValidatorAgent:
             suppressed=len(suppressed),
             fixed=len(fixed),
         )
+        telemetry.record_validation(len(candidates), len(ordered), len(rejected), len(suppressed), len(fixed))
         return {
             "validated": [f.model_dump(mode="json") for f in ordered],
             "rejected": rejected,

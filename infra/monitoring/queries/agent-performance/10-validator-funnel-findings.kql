@@ -1,0 +1,10 @@
+// CodeGuardian - Agent Performance / Validator funnel (findings)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let Validation = traces
+| where tostring(customDimensions.event) == "validation done"
+| extend candidates = toint(customDimensions.candidates), validated = toint(customDimensions.validated),
+    rejected = toint(customDimensions.rejected), suppressed = toint(customDimensions.suppressed),
+    fixed = toint(customDimensions.fixed), scan_id = tostring(customDimensions.scan_id);
+Validation
+| summarize Candidates = sum(candidates), Validated = sum(validated), Rejected = sum(rejected), Suppressed = sum(suppressed), Fixed = sum(fixed)
+| evaluate narrow() | project Stage = Column, Findings = toint(Value)

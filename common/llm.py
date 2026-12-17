@@ -10,6 +10,7 @@ import os
 from functools import lru_cache
 
 from common.config import get_settings
+from common.telemetry import llm_callbacks
 
 
 def _token_provider():
@@ -36,6 +37,7 @@ def get_chat_model(temperature: float = 0.0):
         temperature=None if reasoning else temperature,
         timeout=120 if reasoning else 60,
         max_retries=3,  # backoff on 429s
+        callbacks=llm_callbacks(s.chat_deployment),  # tokens + latency -> Prometheus and App Insights
     )
 
 

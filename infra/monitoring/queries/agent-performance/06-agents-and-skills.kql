@@ -1,0 +1,15 @@
+// CodeGuardian - Agent Performance / Agents and skills
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+let AgentCalls = traces
+| where tostring(customDimensions.event) == "agent call"
+| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),
+    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),
+    scan_id = tostring(customDimensions.scan_id)
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel);
+AgentCalls
+| summarize Calls = count(), Errors = countif(outcome != "ok"), p50s = round(percentile(seconds, 50), 2),
+    p95s = round(percentile(seconds, 95), 2), MaxS = round(max(seconds), 2) by agent, skill
+| extend ErrorPct = round(100.0 * Errors / Calls, 2)
+| project agent, skill, Calls, Errors, ErrorPct, p50s, p95s, MaxS
+| order by p95s desc

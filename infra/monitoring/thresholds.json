@@ -1,0 +1,15 @@
+{
+  "_comment": "Single source of truth for green/amber/red rules. build.py writes them into the Azure Workbooks and the Grafana dashboards. lower_is_better: green below `green`, amber below `amber`, red at or above `amber`. higher_is_better: green at or above `green`, amber at or above `amber`, red below `amber`. Both tools treat the boundary value the same way.",
+  "scan_failure_rate_pct": {"label": "Scan failure rate", "unit": "%", "direction": "lower_is_better", "green": 2, "amber": 5,
+    "why": "Fail-closed scans block PRs for infrastructure reasons, not code; more than 1 in 20 needs an engineer now."},
+  "p95_scan_seconds": {"label": "p95 scan duration", "unit": "s", "direction": "lower_is_better", "green": 120, "amber": 300,
+    "why": "Developers wait on the PR check; SCAN_TIMEOUT_SECONDS is 600, so 300 s leaves half the budget as headroom."},
+  "tokens_per_scan": {"label": "Tokens per scan", "unit": "", "direction": "lower_is_better", "green": 20000, "amber": 50000,
+    "why": "MAX_LLM_FILES=8 at roughly 2-3k tokens per file review plus validation and report calls is about 20k; above 50k the ranking or prompt size has regressed."},
+  "block_rate_pct": {"label": "PR block rate", "unit": "%", "direction": "lower_is_better", "green": 25, "amber": 50,
+    "why": "A gate that blocks most PRs is either catching a real security problem or is noisy; either way a tech lead should look."},
+  "agent_error_rate_pct": {"label": "Agent error rate", "unit": "%", "direction": "lower_is_better", "green": 1, "amber": 5,
+    "why": "A2A skill failures cascade into fail-closed scans."},
+  "availability_pct": {"label": "API availability", "unit": "%", "direction": "higher_is_better", "green": 99, "amber": 95,
+    "why": "Share of HTTP requests that succeeded."}
+}

@@ -1,0 +1,801 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "# CodeGuardian - LLM Usage and Cost\nHow many tokens do scans use, which agent spends them, and what does it cost? Audience: tech lead and manager. Tokens are measured from every chat-model response (common/telemetry.py); the cost is an estimate from the two price parameters."
+            },
+            "name": "title"
+          },
+          {
+            "type": 11,
+            "content": {
+              "version": "LinkItem/1.0",
+              "style": "tabs",
+              "links": [
+                {
+                  "id": "84d18d25-3aae-52c3-bda7-c49d544e96c5",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_platform-health__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Platform Health",
+                  "style": "secondary"
+                },
+                {
+                  "id": "9532c849-01d7-55b0-81a1-9daf6c3e7625",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_agent-performance__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Agent Performance",
+                  "style": "secondary"
+                },
+                {
+                  "id": "5c41fee0-7a7f-5682-8366-43fd2c9ceb9f",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_llm-usage-cost__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "LLM Usage and Cost",
+                  "style": "primary"
+                },
+                {
+                  "id": "82221941-ed9a-5513-9053-b459153978c1",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_pr-gate-quality__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "PR Gate and Quality",
+                  "style": "secondary"
+                },
+                {
+                  "id": "61a4b8af-c0ca-5902-a614-7fcfd6dc608d",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_errors-logs__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Errors and Logs",
+                  "style": "secondary"
+                }
+              ]
+            },
+            "name": "nav"
+          }
+        ]
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "parameters": [
+          {
+            "id": "94e5235f-ceba-5945-ba55-860d3b759edb",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 43200000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "67715a16-ba15-5334-964b-cf56b22a07db",
+            "version": "KqlParameterItem/1.0",
+            "name": "AppInsights",
+            "label": "Application Insights",
+            "type": 5,
+            "isRequired": true,
+            "isHiddenWhenLocked": true,
+            "value": "__APPI_ID__",
+            "jsonData": "[{\"value\": \"__APPI_ID__\", \"selected\": true}]",
+            "typeSettings": {
+              "resourceTypeFilter": {
+                "microsoft.insights/components": true
+              },
+              "additionalResourceOptions": [],
+              "showDefault": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "a8cf748d-ff3d-5284-94cf-9faf20ac662e",
+            "version": "KqlParameterItem/1.0",
+            "name": "Service",
+            "label": "Service",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "\"",
+            "delimiter": ",",
+            "query": "union traces, requests\n| where timestamp {TimeRange}\n| distinct cloud_RoleName\n| where isnotempty(cloud_RoleName)\n| order by cloud_RoleName asc",
+            "crossComponentResources": [
+              "{AppInsights}"
+            ],
+            "queryType": 0,
+            "resourceType": "microsoft.insights/components",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "*",
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "ec26f077-ef02-515d-a466-01fbd70c441c",
+            "version": "KqlParameterItem/1.0",
+            "name": "Repository",
+            "label": "Repository",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "\"",
+            "delimiter": ",",
+            "query": "traces\n| where timestamp {TimeRange}\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| distinct repo = tostring(customDimensions.repo)\n| where isnotempty(repo)\n| order by repo asc",
+            "crossComponentResources": [
+              "{AppInsights}"
+            ],
+            "queryType": 0,
+            "resourceType": "microsoft.insights/components",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "*",
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "2c98117f-dfc7-5067-9bee-83b4ddf6f8e8",
+            "version": "KqlParameterItem/1.0",
+            "name": "OpenAI",
+            "label": "Azure OpenAI",
+            "type": 5,
+            "isRequired": true,
+            "multiSelect": false,
+            "query": "resources\n| where type =~ 'microsoft.cognitiveservices/accounts'\n| where resourceGroup =~ '__RG__'\n| where kind =~ 'OpenAI' or kind =~ 'AIServices'\n| project id",
+            "crossComponentResources": [
+              "/subscriptions/__SUB__"
+            ],
+            "queryType": 1,
+            "resourceType": "microsoft.resourcegraph/resources",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::1"
+              ],
+              "showDefault": false
+            },
+            "defaultValue": "value::1",
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "9c581c03-941b-5df8-8a92-1006c9ad4759",
+            "version": "KqlParameterItem/1.0",
+            "name": "PromptPricePer1K",
+            "label": "Prompt $/1K tokens",
+            "type": 1,
+            "isRequired": true,
+            "value": "0.0025",
+            "description": "Set to your deployment's input price (Azure pricing page). Used only for the estimate.",
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "63e96fa6-c6c0-58ad-8e78-3b69d3054e3b",
+            "version": "KqlParameterItem/1.0",
+            "name": "CompletionPricePer1K",
+            "label": "Completion $/1K tokens",
+            "type": 1,
+            "isRequired": true,
+            "value": "0.01",
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components"
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nLlmCalls | summarize Value = count()\n| extend Name = \"LLM calls\", Target = \"all agents\"",
+        "size": 4,
+        "title": "LLM calls",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "01-llm-calls"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nLlmCalls | summarize Value = sum(total_tokens)\n| extend Name = \"Total tokens\", Target = \"prompt + completion\"",
+        "size": 4,
+        "title": "Total tokens",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "02-total-tokens"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | distinct scan_id\n| join kind=leftouter (LlmCalls | summarize t = sum(total_tokens) by scan_id) on scan_id\n| summarize Value = round(avg(coalesce(t, 0)), 0)\n| extend Name = \"Tokens per scan\", Target = \"green < 20,000 | amber < 50,000 | red >= 50,000\"",
+        "size": 4,
+        "title": "Tokens per scan",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 18,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "thresholdsOptions": "colors",
+              "thresholdsGrid": [
+                {
+                  "operator": "<",
+                  "thresholdValue": "20000",
+                  "representation": "green",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "<",
+                  "thresholdValue": "50000",
+                  "representation": "orange",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "Default",
+                  "thresholdValue": null,
+                  "representation": "redBright",
+                  "text": "{0}{1}"
+                }
+              ]
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "03-tokens-per-scan"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet PromptPrice = todouble('{PromptPricePer1K}');\nlet CompletionPrice = todouble('{CompletionPricePer1K}');\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nLlmCalls | summarize Value = round(sum(prompt_tokens) / 1000.0 * PromptPrice + sum(completion_tokens) / 1000.0 * CompletionPrice, 2)\n| extend Name = \"Estimated cost ($)\", Target = \"for the selected time range\"",
+        "size": 4,
+        "title": "Estimated cost ($)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 2
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "04-estimated-cost"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nLlmCalls | summarize Value = iff(count() == 0, real(null), round(100.0 * countif(outcome != \"ok\") / count(), 2))\n| extend Name = \"Throttled / failed calls (%)\", Target = \"green < 1% | amber < 5% | red >= 5%\"",
+        "size": 4,
+        "title": "Throttled / failed calls (%)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 18,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 2
+              }
+            },
+            "formatOptions": {
+              "thresholdsOptions": "colors",
+              "thresholdsGrid": [
+                {
+                  "operator": "<",
+                  "thresholdValue": "1",
+                  "representation": "green",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "<",
+                  "thresholdValue": "5",
+                  "representation": "orange",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "Default",
+                  "thresholdValue": null,
+                  "representation": "redBright",
+                  "text": "{0}{1}"
+                }
+              ]
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "05-throttled-failed-calls"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet Grain = {TimeRange:grain};\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nLlmCalls | summarize Tokens = sum(total_tokens) by agent, bin(timestamp, Grain)",
+        "size": 0,
+        "title": "Tokens over time by agent",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "areachart"
+      },
+      "customWidth": "50",
+      "name": "06-tokens-over-time-by-agent"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet Grain = {TimeRange:grain};\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | distinct scan_id, timestamp\n| join kind=leftouter (LlmCalls | summarize t = sum(total_tokens) by scan_id) on scan_id\n| summarize TokensPerScan = avg(coalesce(t, 0)) by bin(timestamp, Grain)",
+        "size": 0,
+        "title": "Tokens per scan over time",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "timechart"
+      },
+      "customWidth": "50",
+      "name": "07-tokens-per-scan-over-time"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet PromptPrice = todouble('{PromptPricePer1K}');\nlet CompletionPrice = todouble('{CompletionPricePer1K}');\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nLlmCalls\n| summarize Calls = count(), Prompt = sum(prompt_tokens), Completion = sum(completion_tokens),\n    AvgTokensPerCall = round(avg(total_tokens), 0), p95LatencyS = round(percentile(seconds, 95), 2),\n    Throttled = countif(outcome == \"throttled\"), Errors = countif(outcome == \"error\") by agent, model\n| extend CostUSD = round(Prompt / 1000.0 * PromptPrice + Completion / 1000.0 * CompletionPrice, 3)\n| order by CostUSD desc",
+        "size": 0,
+        "title": "Usage by agent and model",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "CostUSD",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "green"
+              }
+            },
+            {
+              "columnMatch": "AvgTokensPerCall",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "blue"
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "60",
+      "name": "08-usage-by-agent-and-model"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet PromptPrice = todouble('{PromptPricePer1K}');\nlet CompletionPrice = todouble('{CompletionPricePer1K}');\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nLlmCalls | summarize CostUSD = round(sum(prompt_tokens) / 1000.0 * PromptPrice + sum(completion_tokens) / 1000.0 * CompletionPrice, 3) by agent",
+        "size": 0,
+        "title": "Cost share by agent ($)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "piechart"
+      },
+      "customWidth": "40",
+      "name": "09-cost-share-by-agent"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet PromptPrice = todouble('{PromptPricePer1K}');\nlet CompletionPrice = todouble('{CompletionPricePer1K}');\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nLlmCalls\n| summarize Calls = count(), Tokens = sum(total_tokens),\n    CostUSD = round(sum(prompt_tokens) / 1000.0 * PromptPrice + sum(completion_tokens) / 1000.0 * CompletionPrice, 3)\n    by scan_id, repo\n| top 20 by Tokens desc",
+        "size": 0,
+        "title": "Most expensive scans",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "Tokens",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "<",
+                    "thresholdValue": "20000",
+                    "representation": "green",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "<",
+                    "thresholdValue": "50000",
+                    "representation": "orange",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "redBright",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "50",
+      "name": "10-most-expensive-scans"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet SvcSel = dynamic([{Service}]);\nlet Grain = {TimeRange:grain};\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet LlmCalls = traces\n| where tostring(customDimensions.event) == \"llm call\"\n| extend agent = tostring(customDimensions.agent), model = tostring(customDimensions.model),\n    prompt_tokens = tolong(customDimensions.prompt_tokens), completion_tokens = tolong(customDimensions.completion_tokens),\n    total_tokens = tolong(customDimensions.total_tokens), seconds = todouble(customDimensions.seconds),\n    outcome = tostring(customDimensions.outcome), scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| lookup kind=leftouter (Scans | distinct scan_id, repo) on scan_id\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nLlmCalls | where outcome == \"ok\"\n| summarize p50 = percentile(seconds, 50), p95 = percentile(seconds, 95) by bin(timestamp, Grain)",
+        "size": 0,
+        "title": "LLM latency p50 / p95 (s)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "timechart"
+      },
+      "customWidth": "50",
+      "name": "11-llm-latency-p50-p95-s"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "**Azure OpenAI service metrics** (Azure Monitor, measured by the service itself: use them to cross-check the app-side token counts and to see 429 throttling)."
+      },
+      "name": "12-text"
+    },
+    {
+      "type": 10,
+      "content": {
+        "chartId": "workbook69b3e889-8aba-5b79-b3f3-016f5739a546",
+        "version": "MetricsItem/2.0",
+        "size": 0,
+        "chartType": 2,
+        "resourceType": "microsoft.cognitiveservices/accounts",
+        "metricScope": 0,
+        "resourceParameter": "OpenAI",
+        "resourceIds": [
+          "{OpenAI}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "metrics": [
+          {
+            "namespace": "microsoft.cognitiveservices/accounts",
+            "metric": "microsoft.cognitiveservices/accounts--ProcessedPromptTokens",
+            "aggregation": 1,
+            "splitBy": [
+              {
+                "dimension": "ModelDeploymentName",
+                "limit": 10
+              }
+            ]
+          }
+        ],
+        "title": "Prompt tokens (Azure OpenAI)",
+        "gridSettings": {
+          "rowLimit": 10000
+        }
+      },
+      "customWidth": "33",
+      "name": "13-prompt-tokens-azure-openai"
+    },
+    {
+      "type": 10,
+      "content": {
+        "chartId": "workbook10a62ac3-9c71-5e36-a0b2-caacb1f83d26",
+        "version": "MetricsItem/2.0",
+        "size": 0,
+        "chartType": 2,
+        "resourceType": "microsoft.cognitiveservices/accounts",
+        "metricScope": 0,
+        "resourceParameter": "OpenAI",
+        "resourceIds": [
+          "{OpenAI}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "metrics": [
+          {
+            "namespace": "microsoft.cognitiveservices/accounts",
+            "metric": "microsoft.cognitiveservices/accounts--GeneratedTokens",
+            "aggregation": 1,
+            "splitBy": [
+              {
+                "dimension": "ModelDeploymentName",
+                "limit": 10
+              }
+            ]
+          }
+        ],
+        "title": "Generated tokens (Azure OpenAI)",
+        "gridSettings": {
+          "rowLimit": 10000
+        }
+      },
+      "customWidth": "33",
+      "name": "14-generated-tokens-azure-openai"
+    },
+    {
+      "type": 10,
+      "content": {
+        "chartId": "workbookb1d2ae7b-9de6-5d46-8d07-a4dbff29f64f",
+        "version": "MetricsItem/2.0",
+        "size": 0,
+        "chartType": 2,
+        "resourceType": "microsoft.cognitiveservices/accounts",
+        "metricScope": 0,
+        "resourceParameter": "OpenAI",
+        "resourceIds": [
+          "{OpenAI}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "metrics": [
+          {
+            "namespace": "microsoft.cognitiveservices/accounts",
+            "metric": "microsoft.cognitiveservices/accounts--AzureOpenAIRequests",
+            "aggregation": 1,
+            "splitBy": [
+              {
+                "dimension": "StatusCode",
+                "limit": 10
+              }
+            ]
+          }
+        ],
+        "title": "Requests by status code (Azure OpenAI)",
+        "gridSettings": {
+          "rowLimit": 10000
+        }
+      },
+      "customWidth": "34",
+      "name": "15-requests-by-status-code-azure-openai"
+    }
+  ],
+  "fallbackResourceIds": [
+    "__APPI_ID__"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

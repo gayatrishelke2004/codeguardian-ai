@@ -1,0 +1,8 @@
+// CodeGuardian - Agent Performance / Node failures (fail-closed causes)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let Nodes = traces
+| where tostring(customDimensions.event) == "node done"
+| extend node = tostring(customDimensions.node), seconds = todouble(customDimensions.seconds),
+    ok = tostring(customDimensions.ok) =~ "true", scan_id = tostring(customDimensions.scan_id);
+Nodes | summarize Runs = count(), Failures = countif(not(ok)) by node
+| extend FailurePct = round(100.0 * Failures / Runs, 2) | order by Failures desc

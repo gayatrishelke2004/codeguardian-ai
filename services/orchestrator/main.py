@@ -6,6 +6,8 @@ GET  /scans/{id}/report.html report (also .json / .pdf)
 POST /scans/{id}/override    authorised reviewer approves a blocked PR (human-in-the-loop)
 POST /feedback               mark a finding false_positive | accepted_risk | fixed
 POST /webhooks/github        signed GitHub webhook (PR gate)
+GET  /scans                  recent scans for the web console
+GET  /ui/                    web console (static files in services/orchestrator/ui)
 GET  /health
 """
 
@@ -15,12 +17,15 @@ import hmac
 import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
+from common import telemetry
 from common.logging import correlation_id, setup
 from common.models import Feedback, ScanRequest
 from common.storage import ReportStore, get_store
@@ -29,6 +34,7 @@ from services.orchestrator.webhook import router as webhook_router
 
 log = setup("api")
 app = FastAPI(title="CodeGuardian AI Orchestrator", version="1.0.0")
+telemetry.instrument_app(app)
 app.include_router(webhook_router)
 graph = build_graph()
 pool = ThreadPoolExecutor(max_workers=int(os.environ.get("MAX_CONCURRENT_SCANS", "4")))
@@ -71,6 +77,50 @@ def start_scan(req: ScanRequest, wait: bool = False) -> dict:
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+UI_DIR = Path(__file__).parent / "ui"
+app.mount("/ui", StaticFiles(directory=UI_DIR, html=True), name="ui")
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse("/ui/")
+
+
+RUN_FIELDS = (
+    "id",
+    "status",
+    "decision",
+    "counts",
+    "risk",
+    "created",
+    "updated",
+    "request",
+    "errors",
+    "candidates",
+    "validated",
+    "rejected",
+    "files",
+)
+
+
+@app.get("/scans")
+def list_scans(limit: int = 50):
+    """Recent scans, newest first (webhook delivery and override records are left out)."""
+    runs = [
+        r
+        for r in get_store().list_all("runs", limit * 3)
+        if not str(r.get("id", "")).startswith(("delivery-", "override-"))
+    ]
+    runs.sort(key=lambda r: r.get("updated") or r.get("created") or "", reverse=True)
+    out = []
+    for r in runs[:limit]:
+        item = {k: r.get(k) for k in RUN_FIELDS}
+        req = item.get("request") or {}
+        item["request"] = {k: req.get(k) for k in ("repo", "ref", "mode", "pr_number", "repo_full_name")}
+        out.append(item)
+    return out
 
 
 @app.post("/scans", status_code=202)

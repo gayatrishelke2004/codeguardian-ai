@@ -1,0 +1,11 @@
+// CodeGuardian - Agent Performance / p95 agent call (s)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+let AgentCalls = traces
+| where tostring(customDimensions.event) == "agent call"
+| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),
+    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),
+    scan_id = tostring(customDimensions.scan_id)
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel);
+AgentCalls | summarize Value = round(percentile(seconds, 95), 2)
+| extend Name = "p95 agent call (s)", Target = "all agents"

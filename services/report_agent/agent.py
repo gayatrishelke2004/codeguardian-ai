@@ -112,7 +112,7 @@ class ReportAgent:
                 "existing": sum(1 for f in findings if f.status == "existing"),
                 "fixed": len(fixed),
             },
-            "findings": [f.model_dump(mode="json") for f in findings],
+            "findings": [{**f.model_dump(mode="json"), "fingerprint": f.fingerprint()} for f in findings],
             "suppressed": suppressed,
             "fixed": [{k: x.get(k) for k in ("title", "file_path", "start_line", "fingerprint")} for x in fixed],
             "dependencies_and_secrets": {

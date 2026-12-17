@@ -1,0 +1,12 @@
+// CodeGuardian - Errors and Logs / Container console logs (stdout JSON, includes crashes before App Insights starts)
+// Run in Application Insights > Logs (Log Analytics workspace); pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+let SearchText = '';
+ContainerAppConsoleLogs_CL
+| where set_has_element(SvcSel, "*") or ContainerAppName_s in (SvcSel)
+| extend j = parse_json(Log_s)
+| extend level = tostring(j.level), msg = tostring(j.msg), scan_id = tostring(j.scan_id)
+| where level in ("WARNING", "ERROR", "CRITICAL") or Log_s has_any ("Traceback", "Error", "Exception")
+| where isempty(SearchText) or Log_s has SearchText
+| project TimeGenerated, App = ContainerAppName_s, level, scan_id, Message = iff(isempty(msg), Log_s, msg)
+| top 200 by TimeGenerated desc

@@ -1,0 +1,9 @@
+// CodeGuardian - PR Gate and Quality / Overrides (who approved a blocked PR)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let RepoSel = dynamic(["*"]);
+let Overrides = traces
+| where tostring(customDimensions.event) == "pr override"
+| extend repo = tostring(customDimensions.repo), approved = tostring(customDimensions.approved) =~ "true",
+    pr = tostring(customDimensions.pr), user = tostring(customDimensions.user)
+| where set_has_element(RepoSel, "*") or repo in (RepoSel);
+Overrides | project timestamp, repo, pr, approved, user | order by timestamp desc

@@ -1,0 +1,9 @@
+// CodeGuardian - PR Gate and Quality / Validator precision proxy: rejected vs validated findings
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let Grain = 1h;
+let Validation = traces
+| where tostring(customDimensions.event) == "validation done"
+| extend candidates = toint(customDimensions.candidates), validated = toint(customDimensions.validated),
+    rejected = toint(customDimensions.rejected), suppressed = toint(customDimensions.suppressed),
+    fixed = toint(customDimensions.fixed), scan_id = tostring(customDimensions.scan_id);
+Validation | summarize Validated = sum(validated), Rejected = sum(rejected), Suppressed = sum(suppressed) by bin(timestamp, Grain)

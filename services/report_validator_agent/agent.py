@@ -18,6 +18,7 @@ from collections import Counter
 
 from pydantic import BaseModel, Field
 
+from common import telemetry
 from common.config import get_settings
 from common.llm import get_chat_model
 from common.logging import log_event, setup
@@ -68,7 +69,8 @@ class ReportValidatorAgent:
                 defects.extend(jdefects)
                 checks.append(f"judgement checks by {validator}: {'ok' if not jdefects else len(jdefects)} defects")
         status = "approved" if not defects else "defects"
-        log_event(log, "report validated", status=status, defects=len(defects))
+        log_event(log, "report validated", status=status, defects=len(defects), validator=validator)
+        telemetry.record_report_validation(status)
         return {"status": status, "defects": defects, "checks": checks, "validator": validator}
 
     # ------------------------------------------------------------ mechanical

@@ -1,0 +1,719 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "# CodeGuardian - PR Gate and Quality\nWhat is the gate deciding, how often does it block, and is code quality improving? Audience: tech lead and manager. PR rows are scans with mode = pr."
+            },
+            "name": "title"
+          },
+          {
+            "type": 11,
+            "content": {
+              "version": "LinkItem/1.0",
+              "style": "tabs",
+              "links": [
+                {
+                  "id": "c5ea846a-64d3-514c-a186-8bec856606d7",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_platform-health__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Platform Health",
+                  "style": "secondary"
+                },
+                {
+                  "id": "f442592e-d00e-558c-b595-4b07faee3d60",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_agent-performance__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Agent Performance",
+                  "style": "secondary"
+                },
+                {
+                  "id": "97ea30b4-960e-5824-a8eb-7925cf376911",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_llm-usage-cost__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "LLM Usage and Cost",
+                  "style": "secondary"
+                },
+                {
+                  "id": "2e6ac4e6-d905-5398-969c-81d98d178e46",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_pr-gate-quality__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "PR Gate and Quality",
+                  "style": "primary"
+                },
+                {
+                  "id": "941dcdb3-867e-5759-9135-f2405dcc381a",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_errors-logs__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Errors and Logs",
+                  "style": "secondary"
+                }
+              ]
+            },
+            "name": "nav"
+          }
+        ]
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "parameters": [
+          {
+            "id": "17c11ac6-fa84-57df-ad3a-bebdf259f80a",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 43200000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "8d81f81d-669d-5949-8379-2c38f31bd903",
+            "version": "KqlParameterItem/1.0",
+            "name": "AppInsights",
+            "label": "Application Insights",
+            "type": 5,
+            "isRequired": true,
+            "isHiddenWhenLocked": true,
+            "value": "__APPI_ID__",
+            "jsonData": "[{\"value\": \"__APPI_ID__\", \"selected\": true}]",
+            "typeSettings": {
+              "resourceTypeFilter": {
+                "microsoft.insights/components": true
+              },
+              "additionalResourceOptions": [],
+              "showDefault": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "4e54bcee-27da-5277-98aa-a312773e06cd",
+            "version": "KqlParameterItem/1.0",
+            "name": "Service",
+            "label": "Service",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "\"",
+            "delimiter": ",",
+            "query": "union traces, requests\n| where timestamp {TimeRange}\n| distinct cloud_RoleName\n| where isnotempty(cloud_RoleName)\n| order by cloud_RoleName asc",
+            "crossComponentResources": [
+              "{AppInsights}"
+            ],
+            "queryType": 0,
+            "resourceType": "microsoft.insights/components",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "*",
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "4ee01598-6a7a-5596-b4f1-655026ba07d7",
+            "version": "KqlParameterItem/1.0",
+            "name": "Repository",
+            "label": "Repository",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "\"",
+            "delimiter": ",",
+            "query": "traces\n| where timestamp {TimeRange}\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| distinct repo = tostring(customDimensions.repo)\n| where isnotempty(repo)\n| order by repo asc",
+            "crossComponentResources": [
+              "{AppInsights}"
+            ],
+            "queryType": 0,
+            "resourceType": "microsoft.insights/components",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "*",
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components"
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | where mode == \"pr\" | summarize Value = dcount(strcat(repo, \"#\", pr))\n| extend Name = \"PRs gated\", Target = \"distinct repo + PR\"",
+        "size": 4,
+        "title": "PRs gated",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "01-prs-gated"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | where mode == \"pr\"\n| summarize Value = iff(count() == 0, real(null), round(100.0 * countif(decision == \"block\") / count(), 1))\n| extend Name = \"Block rate (%)\", Target = \"green < 25% | amber < 50% | red >= 50%\"",
+        "size": 4,
+        "title": "Block rate (%)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 18,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 1
+              }
+            },
+            "formatOptions": {
+              "thresholdsOptions": "colors",
+              "thresholdsGrid": [
+                {
+                  "operator": "<",
+                  "thresholdValue": "25",
+                  "representation": "green",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "<",
+                  "thresholdValue": "50",
+                  "representation": "orange",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "Default",
+                  "thresholdValue": null,
+                  "representation": "redBright",
+                  "text": "{0}{1}"
+                }
+              ]
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "02-block-rate"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | where mode == \"pr\" and status == \"failed\" | summarize Value = count()\n| extend Name = \"Fail-closed blocks\", Target = \"blocked by errors, not findings\"",
+        "size": 4,
+        "title": "Fail-closed blocks",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "03-fail-closed-blocks"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Overrides = traces\n| where tostring(customDimensions.event) == \"pr override\"\n| extend repo = tostring(customDimensions.repo), approved = tostring(customDimensions.approved) =~ \"true\",\n    pr = tostring(customDimensions.pr), user = tostring(customDimensions.user)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nOverrides | summarize Value = countif(approved)\n| extend Name = \"Overrides\", Target = \"human approvals of a block\"",
+        "size": 4,
+        "title": "Overrides",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "04-overrides"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | summarize Value = sum(critical)\n| extend Name = \"Critical findings\", Target = \"in finished scans\"",
+        "size": 4,
+        "title": "Critical findings",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "05-critical-findings"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Grain = {TimeRange:grain};\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | where mode == \"pr\" | summarize PRs = count() by decision, bin(timestamp, Grain)",
+        "size": 0,
+        "title": "Gate decisions over time",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "barchart"
+      },
+      "customWidth": "50",
+      "name": "06-gate-decisions-over-time"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Grain = {TimeRange:grain};\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | summarize Critical = sum(critical), Major = sum(major), Minor = sum(minor), Info = sum(info) by bin(timestamp, Grain)",
+        "size": 0,
+        "title": "Findings by severity over time",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "barchart"
+      },
+      "customWidth": "50",
+      "name": "07-findings-by-severity-over-time"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nlet Overrides = traces\n| where tostring(customDimensions.event) == \"pr override\"\n| extend repo = tostring(customDimensions.repo), approved = tostring(customDimensions.approved) =~ \"true\",\n    pr = tostring(customDimensions.pr), user = tostring(customDimensions.user)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans\n| where mode == \"pr\"\n| summarize PRChecks = count(), Blocks = countif(decision == \"block\"), Warnings = countif(decision == \"approve_with_warnings\"),\n    FailClosed = countif(status == \"failed\"), p95s = round(percentile(seconds, 95), 1) by repo\n| join kind=leftouter (Overrides | summarize Overrides = countif(approved) by repo) on repo\n| extend BlockRatePct = round(100.0 * Blocks / PRChecks, 1), Overrides = coalesce(Overrides, 0)\n| project repo, PRChecks, Blocks, BlockRatePct, Warnings, FailClosed, Overrides, p95s\n| order by BlockRatePct desc",
+        "size": 0,
+        "title": "Block rate by repository",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "BlockRatePct",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "<",
+                    "thresholdValue": "25",
+                    "representation": "green",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "<",
+                    "thresholdValue": "50",
+                    "representation": "orange",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "redBright",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "p95s",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "<",
+                    "thresholdValue": "120",
+                    "representation": "green",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "<",
+                    "thresholdValue": "300",
+                    "representation": "orange",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "redBright",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "50",
+      "name": "08-block-rate-by-repository"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans\n| where mode == \"pr\"\n| top 50 by timestamp desc\n| project timestamp, repo, pr, decision, status, critical, major, minor, seconds, scan_id, report_url",
+        "size": 0,
+        "title": "Latest PR decisions",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "report_url",
+              "formatter": 7,
+              "formatOptions": {
+                "linkTarget": "Url",
+                "linkLabel": "Report"
+              }
+            },
+            {
+              "columnMatch": "seconds",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "<",
+                    "thresholdValue": "120",
+                    "representation": "green",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "<",
+                    "thresholdValue": "300",
+                    "representation": "orange",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "redBright",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "50",
+      "name": "09-latest-pr-decisions"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans\n| where status != \"failed\"\n| summarize Scans = count(), CriticalPerScan = round(avg(critical), 2), MajorPerScan = round(avg(major), 2),\n    MinorPerScan = round(avg(minor), 2) by repo\n| order by CriticalPerScan desc",
+        "size": 0,
+        "title": "Findings per scan by repository (quality trend)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "CriticalPerScan",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "red"
+              }
+            },
+            {
+              "columnMatch": "MajorPerScan",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "orange"
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "50",
+      "name": "10-findings-per-scan-by-repository-quality-trend"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Overrides = traces\n| where tostring(customDimensions.event) == \"pr override\"\n| extend repo = tostring(customDimensions.repo), approved = tostring(customDimensions.approved) =~ \"true\",\n    pr = tostring(customDimensions.pr), user = tostring(customDimensions.user)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nOverrides | project timestamp, repo, pr, approved, user | order by timestamp desc",
+        "size": 0,
+        "title": "Overrides (who approved a blocked PR)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "50",
+      "name": "11-overrides-who-approved-a-blocked-pr"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let Grain = {TimeRange:grain};\nlet Validation = traces\n| where tostring(customDimensions.event) == \"validation done\"\n| extend candidates = toint(customDimensions.candidates), validated = toint(customDimensions.validated),\n    rejected = toint(customDimensions.rejected), suppressed = toint(customDimensions.suppressed),\n    fixed = toint(customDimensions.fixed), scan_id = tostring(customDimensions.scan_id);\nValidation | summarize Validated = sum(validated), Rejected = sum(rejected), Suppressed = sum(suppressed) by bin(timestamp, Grain)",
+        "size": 0,
+        "title": "Validator precision proxy: rejected vs validated findings",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "barchart"
+      },
+      "customWidth": "50",
+      "name": "12-validator-precision-proxy-rejected-vs-validated-fi"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let RepoSel = dynamic([{Repository}]);\nlet Scans = traces\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),\n    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),\n    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),\n    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),\n    report_url = tostring(customDimensions.report_url),\n    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),\n    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)\n| where set_has_element(RepoSel, \"*\") or repo in (RepoSel);\nScans | where isnotempty(risk) | summarize Scans = count() by risk",
+        "size": 0,
+        "title": "Overall risk of finished scans",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "piechart"
+      },
+      "customWidth": "50",
+      "name": "13-overall-risk-of-finished-scans"
+    }
+  ],
+  "fallbackResourceIds": [
+    "__APPI_ID__"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

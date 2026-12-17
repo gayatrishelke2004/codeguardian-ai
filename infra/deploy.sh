@@ -138,7 +138,7 @@ COMMON_ENV=(
   SCANNER_A2A_URL="$(internal scanner-agent)" VALIDATOR_A2A_URL="$(internal validator-agent)"
   REPORT_A2A_URL="$(internal report-agent)" REPORT_VALIDATOR_A2A_URL="$(internal report-validator-agent)"
   PRGATE_A2A_URL="$(internal pr-gate-agent)"
-  APPLICATIONINSIGHTS_CONNECTION_STRING="$APPI_CONN"
+  APPLICATIONINSIGHTS_CONNECTION_STRING="$APPI_CONN" METRICS_PORT=9464
   GITHUB_APP_ID="${GITHUB_APP_ID:-}" GITHUB_INSTALLATION_ID="${GITHUB_INSTALLATION_ID:-}"
   GITHUB_DRY_RUN="${GITHUB_DRY_RUN:-auto}" MAX_FILES=200 MAX_LLM_FILES=8 SCAN_TIMEOUT_SECONDS=600
   INTERNAL_TOKEN=secretref:internal-token CHECKPOINT_DB=/data/state/checkpoints.sqlite
@@ -154,13 +154,13 @@ deploy_app() {  # name ingress min max [extra env...]
   local name=$1 ingress=$2 min=$3 max=$4; shift 4
   local image="$ACR.azurecr.io/$name:$TAG"
   if az containerapp show -g "$RG" -n "$name" -o none 2>/dev/null; then
-    az containerapp update -g "$RG" -n "$name" --image "$image" --set-env-vars "${COMMON_ENV[@]}" "$@" -o none
+    az containerapp update -g "$RG" -n "$name" --image "$image" --set-env-vars "${COMMON_ENV[@]}" OTEL_SERVICE_NAME="$name" "$@" -o none
   else
     az containerapp create -g "$RG" -n "$name" --environment "$ENVNAME" --image "$image" \
       --registry-server "$ACR.azurecr.io" --registry-identity "$ID_RES" --user-assigned "$ID_RES" \
       --target-port 8000 --ingress "$ingress" --transport auto --min-replicas "$min" --max-replicas "$max" \
       --scale-rule-name http --scale-rule-type http --scale-rule-http-concurrency 20 \
-      --cpu 0.5 --memory 1.0Gi --secrets "${SECRETS[@]}" --env-vars "${COMMON_ENV[@]}" "$@" -o none
+      --cpu 0.5 --memory 1.0Gi --secrets "${SECRETS[@]}" --env-vars "${COMMON_ENV[@]}" OTEL_SERVICE_NAME="$name" "$@" -o none
   fi
 }
 
@@ -202,6 +202,10 @@ deploy_app orchestrator external 1 5 WEBHOOK_SECRET=secretref:webhook-secret REV
 mount_volume orchestrator state /data/state
 FQDN=$(az containerapp show -g "$RG" -n orchestrator --query properties.configuration.ingress.fqdn -o tsv)
 az containerapp update -g "$RG" -n orchestrator --set-env-vars PUBLIC_BASE_URL="https://$FQDN" -o none
+
+step "Dashboards: 5 Azure Workbooks + saved queries (infra/monitoring/azuredeploy.json)"
+az deployment group create -g "$RG" -n codeguardian-monitoring --template-file infra/monitoring/azuredeploy.json \
+  --parameters appInsightsName="$APPI" workspaceName="$LAW" -o none
 
 step "Cost guard: monthly budget alert on the resource group"
 az consumption budget create --budget-name codeguardian-budget --amount "${BUDGET:-50}" --category cost \

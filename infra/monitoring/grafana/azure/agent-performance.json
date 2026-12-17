@@ -1,0 +1,868 @@
+{
+  "uid": "cg-agent-performance-azmon",
+  "title": "CodeGuardian - Agent Performance (Azure Monitor)",
+  "description": "Agent Performance on Azure Monitor (Application Insights KQL). Same queries as the Azure Workbook.",
+  "tags": [
+    "codeguardian",
+    "azure-monitor"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "codeguardian"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true,
+      "title": "CodeGuardian dashboards"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "grafana-azure-monitor-datasource",
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "appi",
+        "label": "Application Insights resource id",
+        "type": "textbox",
+        "query": "__APPI_ID__",
+        "current": {
+          "text": "__APPI_ID__",
+          "value": "__APPI_ID__"
+        },
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Agent calls",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let SvcSel = dynamic([\"*\"]);\nlet AgentCalls = traces\n| where tostring(customDimensions.event) == \"agent call\"\n| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),\n    scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nAgentCalls | summarize Value = count()\n| extend Name = \"Agent calls\", Target = \"A2A skill calls\"",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/",
+          "values": false
+        }
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Agent error rate (%)",
+      "description": "Green < 1%, amber < 5%, red >= 5%. A2A skill failures cascade into fail-closed scans.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let SvcSel = dynamic([\"*\"]);\nlet AgentCalls = traces\n| where tostring(customDimensions.event) == \"agent call\"\n| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),\n    scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nAgentCalls | summarize Value = iff(count() == 0, real(null), round(100.0 * countif(outcome != \"ok\") / count(), 2))\n| extend Name = \"Agent error rate (%)\", Target = \"green < 1% | amber < 5% | red >= 5%\"",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/",
+          "values": false
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 5,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "p95 agent call (s)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let SvcSel = dynamic([\"*\"]);\nlet AgentCalls = traces\n| where tostring(customDimensions.event) == \"agent call\"\n| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),\n    scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nAgentCalls | summarize Value = round(percentile(seconds, 95), 2)\n| extend Name = \"p95 agent call (s)\", Target = \"all agents\"",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/",
+          "values": false
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Validator rejection rate (%)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let Validation = traces\n| where tostring(customDimensions.event) == \"validation done\"\n| extend candidates = toint(customDimensions.candidates), validated = toint(customDimensions.validated),\n    rejected = toint(customDimensions.rejected), suppressed = toint(customDimensions.suppressed),\n    fixed = toint(customDimensions.fixed), scan_id = tostring(customDimensions.scan_id);\nValidation | summarize c = sum(candidates), r = sum(rejected)\n| project Value = iff(c == 0, real(null), round(100.0 * r / c, 1))\n| extend Name = \"Validator rejection rate (%)\", Target = \"candidates rejected as false positives\"",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/",
+          "values": false
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Report first-pass approval (%)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let ReportChecks = traces\n| where tostring(customDimensions.event) == \"report validated\"\n| extend status = tostring(customDimensions.status), defects = toint(customDimensions.defects),\n    validator = tostring(customDimensions.validator), scan_id = tostring(customDimensions.scan_id);\nReportChecks | summarize Value = iff(count() == 0, real(null), round(100.0 * countif(status == \"approved\") / count(), 1))\n| extend Name = \"Report first-pass approval (%)\", Target = \"report validator verdicts\"",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/",
+          "values": false
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Agents and skills",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 5,
+        "y": 4,
+        "w": 14,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let SvcSel = dynamic([\"*\"]);\nlet AgentCalls = traces\n| where tostring(customDimensions.event) == \"agent call\"\n| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),\n    scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nAgentCalls\n| summarize Calls = count(), Errors = countif(outcome != \"ok\"), p50s = round(percentile(seconds, 50), 2),\n    p95s = round(percentile(seconds, 95), 2), MaxS = round(max(seconds), 2) by agent, skill\n| extend ErrorPct = round(100.0 * Errors / Calls, 2)\n| project agent, skill, Calls, Errors, ErrorPct, p50s, p95s, MaxS\n| order by p95s desc",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "p95 skill latency by agent (s)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let SvcSel = dynamic([\"*\"]);\nlet Grain = $__interval;\nlet AgentCalls = traces\n| where tostring(customDimensions.event) == \"agent call\"\n| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),\n    scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nAgentCalls | summarize p95 = percentile(seconds, 95) by agent, bin(timestamp, Grain)\n| order by timestamp asc",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "Where scan time goes: LangGraph node p50 / p95 (s)",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "id": 8,
+      "gridPos": {
+        "x": 10,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let Nodes = traces\n| where tostring(customDimensions.event) == \"node done\"\n| extend node = tostring(customDimensions.node), seconds = todouble(customDimensions.seconds),\n    ok = tostring(customDimensions.ok) =~ \"true\", scan_id = tostring(customDimensions.scan_id);\nNodes | summarize p50 = round(percentile(seconds, 50), 2), p95 = round(percentile(seconds, 95), 2) by node\n| order by p95 desc",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Node failures (fail-closed causes)",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "id": 9,
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let Nodes = traces\n| where tostring(customDimensions.event) == \"node done\"\n| extend node = tostring(customDimensions.node), seconds = todouble(customDimensions.seconds),\n    ok = tostring(customDimensions.ok) =~ \"true\", scan_id = tostring(customDimensions.scan_id);\nNodes | summarize Runs = count(), Failures = countif(not(ok)) by node\n| extend FailurePct = round(100.0 * Failures / Runs, 2) | order by Failures desc",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ]
+    },
+    {
+      "type": "barchart",
+      "title": "Validator funnel (findings)",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "id": 10,
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let Validation = traces\n| where tostring(customDimensions.event) == \"validation done\"\n| extend candidates = toint(customDimensions.candidates), validated = toint(customDimensions.validated),\n    rejected = toint(customDimensions.rejected), suppressed = toint(customDimensions.suppressed),\n    fixed = toint(customDimensions.fixed), scan_id = tostring(customDimensions.scan_id);\nValidation\n| summarize Candidates = sum(candidates), Validated = sum(validated), Rejected = sum(rejected), Suppressed = sum(suppressed), Fixed = sum(fixed)\n| evaluate narrow() | project Stage = Column, Findings = toint(Value)",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ]
+    },
+    {
+      "type": "piechart",
+      "title": "Report validator verdicts",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let ReportChecks = traces\n| where tostring(customDimensions.event) == \"report validated\"\n| extend status = tostring(customDimensions.status), defects = toint(customDimensions.defects),\n    validator = tostring(customDimensions.validator), scan_id = tostring(customDimensions.scan_id);\nReportChecks | summarize Reports = count() by status, validator",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      },
+      "id": 11,
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      }
+    },
+    {
+      "type": "table",
+      "title": "MCP tool calls (as seen by the calling agent)",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "id": 12,
+      "gridPos": {
+        "x": 8,
+        "y": 28,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let SvcSel = dynamic([\"*\"]);\nlet ToolCalls = traces\n| where tostring(customDimensions.event) == \"tool call\"\n| extend server = tostring(customDimensions.server), tool = tostring(customDimensions.tool),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nToolCalls\n| summarize Calls = count(), Errors = countif(outcome != \"ok\"), p95s = round(percentile(seconds, 95), 2) by server, tool\n| order by p95s desc",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Slowest scans: per-node breakdown",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "id": 13,
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let Nodes = traces\n| where tostring(customDimensions.event) == \"node done\"\n| extend node = tostring(customDimensions.node), seconds = todouble(customDimensions.seconds),\n    ok = tostring(customDimensions.ok) =~ \"true\", scan_id = tostring(customDimensions.scan_id);\nNodes\n| summarize Total = round(sum(seconds), 1), arg_max(seconds, node) by scan_id\n| top 15 by Total desc\n| project scan_id, TotalNodeSeconds = Total, SlowestNode = node, SlowestNodeSeconds = round(seconds, 1)",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "A2A / HTTP dependency latency p95 by target (ms)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${ds}"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "let SvcSel = dynamic([\"*\"]);\nlet Grain = $__interval;\ndependencies\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| extend target_service = extract(\"^([^.:/]+)\", 1, target)\n| summarize p95ms = percentile(duration, 95) by target_service, bin(timestamp, Grain)\n| order by timestamp asc",
+            "resources": [
+              "$appi"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": true,
+            "timeColumn": "timestamp"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 14,
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

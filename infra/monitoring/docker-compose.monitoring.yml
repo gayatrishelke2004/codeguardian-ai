@@ -1,0 +1,57 @@
+# Prometheus + Grafana (+ Loki/Alloy for logs) next to the CodeGuardian services.
+# Run from the repository root:
+#   docker compose -f docker-compose.yml -f infra/monitoring/docker-compose.monitoring.yml up --build
+#   Grafana     http://localhost:3000   (anonymous Viewer = read-only; admin / $GRAFANA_ADMIN_PASSWORD to edit)
+#   Prometheus  http://localhost:9090/targets   (all 9 services should be UP)
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      # count the first increment of every new label set (repo, decision...): without it increase() misses
+      # it and a fresh dashboard under-reports scans (13 scans read as ~7 in testing)
+      - --enable-feature=created-timestamp-zero-ingestion
+    volumes:
+      - ./infra/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    ports: ["9090:9090"]
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.7.11
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes: [loki:/loki]
+    ports: ["3100:3100"]
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.21.3
+    command: run /etc/alloy/config.alloy --storage.path=/var/lib/alloy/data
+    volumes:
+      - ./infra/monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-now}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"        # local reviewer access, read-only
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/platform-health.json
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports: ["3000:3000"]
+    depends_on: [prometheus, loki]
+    restart: unless-stopped
+
+volumes:
+  prometheus: {}
+  loki: {}
+  grafana: {}

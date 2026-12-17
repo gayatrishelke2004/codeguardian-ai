@@ -147,3 +147,15 @@ def test_rag_retrieval_quality():
     }
     hits = sum(any(h.get("cwe_id") == cwe for h in retrieve(q, "python", 4)) for q, cwe in cases.items())
     assert hits >= 9, hits
+
+
+def test_web_console_and_scan_list():
+    c = _client()
+    assert c.get("/", follow_redirects=False).status_code in (302, 307)
+    assert b"CodeGuardian" in c.get("/ui/").content
+    assert c.get("/ui/app.js").status_code == 200
+    scan_id = c.post("/scans?wait=true", json={"repo": str(SEEDED)}).json()["scan_id"]
+    runs = c.get("/scans").json()
+    assert runs[0]["id"] == scan_id and runs[0]["counts"]["critical"] == 7
+    report = c.get(f"/scans/{scan_id}/report.json").json()
+    assert all(f.get("fingerprint") for f in report["findings"])

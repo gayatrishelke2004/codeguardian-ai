@@ -1,0 +1,10 @@
+// CodeGuardian - Agent Performance / Validator rejection rate (%)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let Validation = traces
+| where tostring(customDimensions.event) == "validation done"
+| extend candidates = toint(customDimensions.candidates), validated = toint(customDimensions.validated),
+    rejected = toint(customDimensions.rejected), suppressed = toint(customDimensions.suppressed),
+    fixed = toint(customDimensions.fixed), scan_id = tostring(customDimensions.scan_id);
+Validation | summarize c = sum(candidates), r = sum(rejected)
+| project Value = iff(c == 0, real(null), round(100.0 * r / c, 1))
+| extend Name = "Validator rejection rate (%)", Target = "candidates rejected as false positives"

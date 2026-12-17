@@ -1,0 +1,14 @@
+// CodeGuardian - Errors and Logs / Service dependency graph
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+let edges = dependencies
+    | where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+    | extend Target = extract("^([^.:/]+)", 1, target)
+    | where isnotempty(Target)
+    | summarize Calls = count(), Failed = countif(success == false) by Source = cloud_RoleName, Target;
+let nodes = union (edges | project Id = Source), (edges | project Id = Target)
+    | distinct Id
+    | join kind=leftouter (requests | summarize Requests = count(), FailedRequests = countif(success == false)
+        by Id = cloud_RoleName) on Id
+    | project Id, Name = Id, Requests = coalesce(Requests, 0), FailedRequests = coalesce(FailedRequests, 0);
+union nodes, (edges | project SourceId = Source, TargetId = Target, Calls, Failed)

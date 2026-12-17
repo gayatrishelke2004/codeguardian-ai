@@ -1,0 +1,10 @@
+// CodeGuardian - Agent Performance / Slowest scans: per-node breakdown
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let Nodes = traces
+| where tostring(customDimensions.event) == "node done"
+| extend node = tostring(customDimensions.node), seconds = todouble(customDimensions.seconds),
+    ok = tostring(customDimensions.ok) =~ "true", scan_id = tostring(customDimensions.scan_id);
+Nodes
+| summarize Total = round(sum(seconds), 1), arg_max(seconds, node) by scan_id
+| top 15 by Total desc
+| project scan_id, TotalNodeSeconds = Total, SlowestNode = node, SlowestNodeSeconds = round(seconds, 1)

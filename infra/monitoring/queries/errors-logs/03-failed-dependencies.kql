@@ -1,0 +1,7 @@
+// CodeGuardian - Errors and Logs / Failed dependencies
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+dependencies
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| summarize Value = countif(success == false)
+| extend Name = "Failed dependencies", Target = ""

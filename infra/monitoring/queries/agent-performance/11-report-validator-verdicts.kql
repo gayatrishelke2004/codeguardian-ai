@@ -1,0 +1,7 @@
+// CodeGuardian - Agent Performance / Report validator verdicts
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let ReportChecks = traces
+| where tostring(customDimensions.event) == "report validated"
+| extend status = tostring(customDimensions.status), defects = toint(customDimensions.defects),
+    validator = tostring(customDimensions.validator), scan_id = tostring(customDimensions.scan_id);
+ReportChecks | summarize Reports = count() by status, validator

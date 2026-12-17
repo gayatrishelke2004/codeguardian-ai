@@ -1,0 +1,8 @@
+// CodeGuardian - Agent Performance / Report first-pass approval (%)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let ReportChecks = traces
+| where tostring(customDimensions.event) == "report validated"
+| extend status = tostring(customDimensions.status), defects = toint(customDimensions.defects),
+    validator = tostring(customDimensions.validator), scan_id = tostring(customDimensions.scan_id);
+ReportChecks | summarize Value = iff(count() == 0, real(null), round(100.0 * countif(status == "approved") / count(), 1))
+| extend Name = "Report first-pass approval (%)", Target = "report validator verdicts"

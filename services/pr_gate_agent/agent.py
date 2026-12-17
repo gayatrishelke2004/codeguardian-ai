@@ -88,7 +88,7 @@ class PRGateAgent:
             "submit_review",
             {"repo": repo, "pr_number": pr_number, "event": event, "body": summary[:60000], "commit_id": head_sha},
         )
-        log_event(log, "gate published", decision=d, pr=pr_number, blocking=len(blocking))
+        log_event(log, "gate published", decision=d, repo=repo, pr=pr_number, blocking=len(blocking))
         return {"conclusion": conclusion, "event": event, **result}
 
     def publish_override(

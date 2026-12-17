@@ -1,0 +1,31 @@
+# Filebeat: tail the Docker json-file logs of the CodeGuardian containers and send them to Logstash.
+# Same selection as alloy/config.alloy: orchestrator, *-agent, *-mcp (not the monitoring containers).
+filebeat.autodiscover:
+  providers:
+    - type: docker
+      hints.enabled: false
+      templates:
+        - condition:
+            regexp:
+              docker.container.labels.com_docker_compose_service: "^(orchestrator|.+-agent|.+-mcp)$"
+          config:
+            - type: filestream
+              id: "codeguardian-${data.docker.container.id}"
+              paths:
+                - "/var/lib/docker/containers/${data.docker.container.id}/*-json.log"
+              prospector.scanner.symlinks: true
+              parsers:
+                - container:
+                    stream: all
+                    format: docker
+
+processors:
+  - drop_fields:
+      fields: ["agent.ephemeral_id", "agent.id", "ecs.version", "input.type", "host.name"]
+      ignore_missing: true
+
+output.logstash:
+  hosts: ["logstash:5044"]
+
+logging.level: info
+logging.metrics.enabled: false

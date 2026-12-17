@@ -9,6 +9,9 @@ HOST = os.environ.get("HOST", "0.0.0.0")  # nosec B104
 
 
 def create_server(name: str):
+    from common.logging import setup
+
+    setup(name)  # JSON logs, App Insights (cloud_RoleName = OTEL_SERVICE_NAME) and /metrics on $METRICS_PORT
     try:  # mcp >= 2.0
         from mcp.server.mcpserver import MCPServer
 

@@ -1,0 +1,10 @@
+// CodeGuardian - PR Gate and Quality / Overrides
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let RepoSel = dynamic(["*"]);
+let Overrides = traces
+| where tostring(customDimensions.event) == "pr override"
+| extend repo = tostring(customDimensions.repo), approved = tostring(customDimensions.approved) =~ "true",
+    pr = tostring(customDimensions.pr), user = tostring(customDimensions.user)
+| where set_has_element(RepoSel, "*") or repo in (RepoSel);
+Overrides | summarize Value = countif(approved)
+| extend Name = "Overrides", Target = "human approvals of a block"

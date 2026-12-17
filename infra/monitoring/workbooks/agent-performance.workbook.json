@@ -1,0 +1,717 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "# CodeGuardian - Agent Performance\nWhich agent or workflow step is slow or failing? Audience: engineer and tech lead. A2A skill calls are measured inside each agent; node times come from the LangGraph orchestrator."
+            },
+            "name": "title"
+          },
+          {
+            "type": 11,
+            "content": {
+              "version": "LinkItem/1.0",
+              "style": "tabs",
+              "links": [
+                {
+                  "id": "fdccb7e1-e108-5465-8c14-057d3dfc2885",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_platform-health__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Platform Health",
+                  "style": "secondary"
+                },
+                {
+                  "id": "a2bfb89d-d9dc-5708-9c59-2da3b21ca289",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_agent-performance__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Agent Performance",
+                  "style": "primary"
+                },
+                {
+                  "id": "028aef4e-2e6f-550a-a63f-3ecd9b9f0046",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_llm-usage-cost__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "LLM Usage and Cost",
+                  "style": "secondary"
+                },
+                {
+                  "id": "9f5b694e-6ba5-5d9d-824f-38bd4d969a5f",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_pr-gate-quality__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "PR Gate and Quality",
+                  "style": "secondary"
+                },
+                {
+                  "id": "2f6bb857-eb13-5200-93c3-b570cb56c497",
+                  "cellValue": "https://portal.azure.com/#@/resource__WB_errors-logs__/workbook",
+                  "linkTarget": "Url",
+                  "linkLabel": "Errors and Logs",
+                  "style": "secondary"
+                }
+              ]
+            },
+            "name": "nav"
+          }
+        ]
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "parameters": [
+          {
+            "id": "c4735488-3cf0-53f5-a014-aa2813eecf9d",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 43200000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "dc25ea74-6c1b-5ef3-ae19-fc683a681093",
+            "version": "KqlParameterItem/1.0",
+            "name": "AppInsights",
+            "label": "Application Insights",
+            "type": 5,
+            "isRequired": true,
+            "isHiddenWhenLocked": true,
+            "value": "__APPI_ID__",
+            "jsonData": "[{\"value\": \"__APPI_ID__\", \"selected\": true}]",
+            "typeSettings": {
+              "resourceTypeFilter": {
+                "microsoft.insights/components": true
+              },
+              "additionalResourceOptions": [],
+              "showDefault": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "89a7fe40-577a-558a-943a-994175fdd845",
+            "version": "KqlParameterItem/1.0",
+            "name": "Service",
+            "label": "Service",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "\"",
+            "delimiter": ",",
+            "query": "union traces, requests\n| where timestamp {TimeRange}\n| distinct cloud_RoleName\n| where isnotempty(cloud_RoleName)\n| order by cloud_RoleName asc",
+            "crossComponentResources": [
+              "{AppInsights}"
+            ],
+            "queryType": 0,
+            "resourceType": "microsoft.insights/components",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "*",
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "id": "5e77ca2d-3d43-54eb-bd7c-48a692cd8150",
+            "version": "KqlParameterItem/1.0",
+            "name": "Repository",
+            "label": "Repository",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "\"",
+            "delimiter": ",",
+            "query": "traces\n| where timestamp {TimeRange}\n| where tostring(customDimensions.event) in (\"scan completed\", \"scan failed (fail closed)\")\n| distinct repo = tostring(customDimensions.repo)\n| where isnotempty(repo)\n| order by repo asc",
+            "crossComponentResources": [
+              "{AppInsights}"
+            ],
+            "queryType": 0,
+            "resourceType": "microsoft.insights/components",
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "*",
+              "showDefault": false
+            },
+            "defaultValue": "value::all",
+            "value": [
+              "value::all"
+            ],
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components"
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet AgentCalls = traces\n| where tostring(customDimensions.event) == \"agent call\"\n| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),\n    scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nAgentCalls | summarize Value = count()\n| extend Name = \"Agent calls\", Target = \"A2A skill calls\"",
+        "size": 4,
+        "title": "Agent calls",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "01-agent-calls"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet AgentCalls = traces\n| where tostring(customDimensions.event) == \"agent call\"\n| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),\n    scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nAgentCalls | summarize Value = iff(count() == 0, real(null), round(100.0 * countif(outcome != \"ok\") / count(), 2))\n| extend Name = \"Agent error rate (%)\", Target = \"green < 1% | amber < 5% | red >= 5%\"",
+        "size": 4,
+        "title": "Agent error rate (%)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 18,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 2
+              }
+            },
+            "formatOptions": {
+              "thresholdsOptions": "colors",
+              "thresholdsGrid": [
+                {
+                  "operator": "<",
+                  "thresholdValue": "1",
+                  "representation": "green",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "<",
+                  "thresholdValue": "5",
+                  "representation": "orange",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "Default",
+                  "thresholdValue": null,
+                  "representation": "redBright",
+                  "text": "{0}{1}"
+                }
+              ]
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "02-agent-error-rate"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet AgentCalls = traces\n| where tostring(customDimensions.event) == \"agent call\"\n| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),\n    scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nAgentCalls | summarize Value = round(percentile(seconds, 95), 2)\n| extend Name = \"p95 agent call (s)\", Target = \"all agents\"",
+        "size": 4,
+        "title": "p95 agent call (s)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 2
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "03-p95-agent-call-s"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let Validation = traces\n| where tostring(customDimensions.event) == \"validation done\"\n| extend candidates = toint(customDimensions.candidates), validated = toint(customDimensions.validated),\n    rejected = toint(customDimensions.rejected), suppressed = toint(customDimensions.suppressed),\n    fixed = toint(customDimensions.fixed), scan_id = tostring(customDimensions.scan_id);\nValidation | summarize c = sum(candidates), r = sum(rejected)\n| project Value = iff(c == 0, real(null), round(100.0 * r / c, 1))\n| extend Name = \"Validator rejection rate (%)\", Target = \"candidates rejected as false positives\"",
+        "size": 4,
+        "title": "Validator rejection rate (%)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 1
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "04-validator-rejection-rate"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let ReportChecks = traces\n| where tostring(customDimensions.event) == \"report validated\"\n| extend status = tostring(customDimensions.status), defects = toint(customDimensions.defects),\n    validator = tostring(customDimensions.validator), scan_id = tostring(customDimensions.scan_id);\nReportChecks | summarize Value = iff(count() == 0, real(null), round(100.0 * countif(status == \"approved\") / count(), 1))\n| extend Name = \"Report first-pass approval (%)\", Target = \"report validator verdicts\"",
+        "size": 4,
+        "title": "Report first-pass approval (%)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Name",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12,
+            "numberFormat": {
+              "unit": 0,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 1
+              }
+            },
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Target",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      },
+      "customWidth": "20",
+      "name": "05-report-first-pass-approval"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet AgentCalls = traces\n| where tostring(customDimensions.event) == \"agent call\"\n| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),\n    scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nAgentCalls\n| summarize Calls = count(), Errors = countif(outcome != \"ok\"), p50s = round(percentile(seconds, 50), 2),\n    p95s = round(percentile(seconds, 95), 2), MaxS = round(max(seconds), 2) by agent, skill\n| extend ErrorPct = round(100.0 * Errors / Calls, 2)\n| project agent, skill, Calls, Errors, ErrorPct, p50s, p95s, MaxS\n| order by p95s desc",
+        "size": 0,
+        "title": "Agents and skills",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "Calls",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "blue"
+              }
+            },
+            {
+              "columnMatch": "ErrorPct",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "<",
+                    "thresholdValue": "1",
+                    "representation": "green",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "<",
+                    "thresholdValue": "5",
+                    "representation": "orange",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "redBright",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "p95s",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "orange"
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "60",
+      "name": "06-agents-and-skills"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet Grain = {TimeRange:grain};\nlet AgentCalls = traces\n| where tostring(customDimensions.event) == \"agent call\"\n| extend agent = tostring(customDimensions.agent), skill = tostring(customDimensions.skill),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome),\n    scan_id = tostring(customDimensions.scan_id)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nAgentCalls | summarize p95 = percentile(seconds, 95) by agent, bin(timestamp, Grain)",
+        "size": 0,
+        "title": "p95 skill latency by agent (s)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "timechart"
+      },
+      "customWidth": "40",
+      "name": "07-p95-skill-latency-by-agent-s"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let Nodes = traces\n| where tostring(customDimensions.event) == \"node done\"\n| extend node = tostring(customDimensions.node), seconds = todouble(customDimensions.seconds),\n    ok = tostring(customDimensions.ok) =~ \"true\", scan_id = tostring(customDimensions.scan_id);\nNodes | summarize p50 = round(percentile(seconds, 50), 2), p95 = round(percentile(seconds, 95), 2) by node\n| order by p95 desc",
+        "size": 0,
+        "title": "Where scan time goes: LangGraph node p50 / p95 (s)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "barchart"
+      },
+      "customWidth": "50",
+      "name": "08-where-scan-time-goes-langgraph-node-p50-p95-s"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let Nodes = traces\n| where tostring(customDimensions.event) == \"node done\"\n| extend node = tostring(customDimensions.node), seconds = todouble(customDimensions.seconds),\n    ok = tostring(customDimensions.ok) =~ \"true\", scan_id = tostring(customDimensions.scan_id);\nNodes | summarize Runs = count(), Failures = countif(not(ok)) by node\n| extend FailurePct = round(100.0 * Failures / Runs, 2) | order by Failures desc",
+        "size": 0,
+        "title": "Node failures (fail-closed causes)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "FailurePct",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "<",
+                    "thresholdValue": "1",
+                    "representation": "green",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "<",
+                    "thresholdValue": "5",
+                    "representation": "orange",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "redBright",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "50",
+      "name": "09-node-failures-fail-closed-causes"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let Validation = traces\n| where tostring(customDimensions.event) == \"validation done\"\n| extend candidates = toint(customDimensions.candidates), validated = toint(customDimensions.validated),\n    rejected = toint(customDimensions.rejected), suppressed = toint(customDimensions.suppressed),\n    fixed = toint(customDimensions.fixed), scan_id = tostring(customDimensions.scan_id);\nValidation\n| summarize Candidates = sum(candidates), Validated = sum(validated), Rejected = sum(rejected), Suppressed = sum(suppressed), Fixed = sum(fixed)\n| evaluate narrow() | project Stage = Column, Findings = toint(Value)",
+        "size": 0,
+        "title": "Validator funnel (findings)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "barchart"
+      },
+      "customWidth": "33",
+      "name": "10-validator-funnel-findings"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let ReportChecks = traces\n| where tostring(customDimensions.event) == \"report validated\"\n| extend status = tostring(customDimensions.status), defects = toint(customDimensions.defects),\n    validator = tostring(customDimensions.validator), scan_id = tostring(customDimensions.scan_id);\nReportChecks | summarize Reports = count() by status, validator",
+        "size": 0,
+        "title": "Report validator verdicts",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "piechart"
+      },
+      "customWidth": "33",
+      "name": "11-report-validator-verdicts"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet ToolCalls = traces\n| where tostring(customDimensions.event) == \"tool call\"\n| extend server = tostring(customDimensions.server), tool = tostring(customDimensions.tool),\n    seconds = todouble(customDimensions.seconds), outcome = tostring(customDimensions.outcome)\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel);\nToolCalls\n| summarize Calls = count(), Errors = countif(outcome != \"ok\"), p95s = round(percentile(seconds, 95), 2) by server, tool\n| order by p95s desc",
+        "size": 0,
+        "title": "MCP tool calls (as seen by the calling agent)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "p95s",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "orange"
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "34",
+      "name": "12-mcp-tool-calls-as-seen-by-the-calling-agent"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let Nodes = traces\n| where tostring(customDimensions.event) == \"node done\"\n| extend node = tostring(customDimensions.node), seconds = todouble(customDimensions.seconds),\n    ok = tostring(customDimensions.ok) =~ \"true\", scan_id = tostring(customDimensions.scan_id);\nNodes\n| summarize Total = round(sum(seconds), 1), arg_max(seconds, node) by scan_id\n| top 15 by Total desc\n| project scan_id, TotalNodeSeconds = Total, SlowestNode = node, SlowestNodeSeconds = round(seconds, 1)",
+        "size": 0,
+        "title": "Slowest scans: per-node breakdown",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "TotalNodeSeconds",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "orange"
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true
+        }
+      },
+      "customWidth": "50",
+      "name": "13-slowest-scans-per-node-breakdown"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let SvcSel = dynamic([{Service}]);\nlet Grain = {TimeRange:grain};\ndependencies\n| where set_has_element(SvcSel, \"*\") or cloud_RoleName in (SvcSel)\n| extend target_service = extract(\"^([^.:/]+)\", 1, target)\n| summarize p95ms = percentile(duration, 95) by target_service, bin(timestamp, Grain)",
+        "size": 0,
+        "title": "A2A / HTTP dependency latency p95 by target (ms)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "crossComponentResources": [
+          "{AppInsights}"
+        ],
+        "visualization": "timechart"
+      },
+      "customWidth": "50",
+      "name": "14-a2a-http-dependency-latency-p95-by-target-ms"
+    }
+  ],
+  "fallbackResourceIds": [
+    "__APPI_ID__"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

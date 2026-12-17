@@ -52,7 +52,19 @@ uvicorn services.orchestrator.main:app --port 8000
 curl -X POST "http://localhost:8000/scans?wait=true" -H "content-type: application/json" -d "{\"repo\": \"evaluation/seeded_repo\"}"
 ```
 
-Open `http://localhost:8000/docs` for the interactive API.
+Open **`http://localhost:8000/`** for the web console, or `http://localhost:8000/docs` for the interactive API.
+
+### Web console
+
+The orchestrator serves a browser console at `/ui/` (plain HTML, CSS and JavaScript in `services/orchestrator/ui/`, no build step):
+
+* **Overview**: the latest result, totals, and recent scans with a severity strip for each.
+* **New scan**: scan a whole repository, or check only a pull request's changed files and see the gate decision.
+* **Scan page**: the workflow steps live while a scan runs, the decision, every finding with evidence, fix and sources, and links to the HTML, PDF and JSON reports.
+* **Mark as false positive**: records feedback, so the next scan lists that finding under "Suppressed".
+* **Reviewer override**: approve a blocked pull request with the reviewer token (`REVIEWER_TOKEN` in `.env`) and a reason.
+
+Anyone who can reach the orchestrator can open the console and start scans. Overrides always need the reviewer token.
 
 | Missing Azure setting | Local fallback |
 |---|---|

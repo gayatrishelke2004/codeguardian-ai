@@ -1,0 +1,17 @@
+// CodeGuardian - PR Gate and Quality / Latest PR decisions
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let RepoSel = dynamic(["*"]);
+let Scans = traces
+| where tostring(customDimensions.event) in ("scan completed", "scan failed (fail closed)")
+| extend repo = tostring(customDimensions.repo), mode = tostring(customDimensions.mode),
+    decision = tostring(customDimensions.decision), status = tostring(customDimensions.status),
+    seconds = todouble(customDimensions.seconds), scan_id = tostring(customDimensions.scan_id),
+    pr = tostring(customDimensions.pr), risk = tostring(customDimensions.risk),
+    report_url = tostring(customDimensions.report_url),
+    critical = toint(customDimensions.sev_critical), major = toint(customDimensions.sev_major),
+    minor = toint(customDimensions.sev_minor), info = toint(customDimensions.sev_info)
+| where set_has_element(RepoSel, "*") or repo in (RepoSel);
+Scans
+| where mode == "pr"
+| top 50 by timestamp desc
+| project timestamp, repo, pr, decision, status, critical, major, minor, seconds, scan_id, report_url

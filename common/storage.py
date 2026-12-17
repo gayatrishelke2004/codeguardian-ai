@@ -26,6 +26,7 @@ class Store(Protocol):
     def upsert(self, container: str, item: dict) -> None: ...
     def get(self, container: str, item_id: str, partition: str) -> dict | None: ...
     def query(self, container: str, partition: str) -> list[dict]: ...
+    def list_all(self, container: str, limit: int = 200) -> list[dict]: ...
 
 
 class JsonFileStore:
@@ -57,6 +58,13 @@ class JsonFileStore:
 
     def query(self, container: str, partition: str) -> list[dict]:
         return list(self._read(self._file(container, partition)).values())
+
+    def list_all(self, container: str, limit: int = 200) -> list[dict]:
+        d = self.root / container
+        if not d.exists():
+            return []
+        files = sorted(d.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True)[:limit]
+        return [item for f in files for item in self._read(f).values()]
 
 
 class CosmosStore:
@@ -95,6 +103,15 @@ class CosmosStore:
                 "SELECT * FROM c WHERE c.repo = @r",
                 parameters=[{"name": "@r", "value": partition}],
                 partition_key=partition,
+            )
+        )
+
+    def list_all(self, container: str, limit: int = 200) -> list[dict]:
+        return list(
+            self._containers[container].query_items(
+                "SELECT TOP @limit * FROM c ORDER BY c._ts DESC",
+                parameters=[{"name": "@limit", "value": int(limit)}],
+                enable_cross_partition_query=True,
             )
         )
 

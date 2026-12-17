@@ -28,9 +28,8 @@ class _JsonFormatter(_logging.Formatter):
         }
         if record.exc_info:
             data["exc"] = self.formatException(record.exc_info)[-2000:]
-        extra = getattr(record, "extra_fields", None)
-        if extra:
-            data.update(extra)
+        for key in getattr(record, "cg_keys", ()) or ():
+            data[key.removeprefix("cg_")] = getattr(record, key, None)
         return json.dumps(data, default=str)
 
 
@@ -54,6 +53,13 @@ def setup(service: str) -> _logging.Logger:
             "urllib3",
         ):
             _logging.getLogger(noisy).setLevel(os.environ.get("AZURE_LOG_LEVEL", "WARNING"))
+        from common import telemetry
+
+        root.addHandler(telemetry.ErrorCountingHandler())
+        telemetry.start_metrics_server()
+        # cloud_RoleName in App Insights (one node per service on the Application map). Compose and
+        # deploy.sh set OTEL_SERVICE_NAME per container; the first setup() name is the fallback.
+        os.environ.setdefault("OTEL_SERVICE_NAME", service)
         if os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
             try:
                 from azure.monitor.opentelemetry import configure_azure_monitor
@@ -65,6 +71,28 @@ def setup(service: str) -> _logging.Logger:
     return _logging.getLogger(f"codeguardian.{service}")
 
 
+_RESERVED = set(vars(_logging.LogRecord("", 0, "", 0, "", (), None))) | {"message", "asctime", "cg_keys"}
+
+
+def _attr(value):
+    """OpenTelemetry attributes must be str/bool/int/float; anything else is sent as JSON text."""
+    if value is None:
+        return ""
+    if isinstance(value, (str, bool, int, float)):
+        return value
+    return json.dumps(value, default=str)[:8000]
+
+
 def log_event(logger: _logging.Logger, msg: str, **fields) -> None:
-    """Log a metric-style event (scan duration, tokens, findings by severity...)."""
-    logger.info(msg, extra={"extra_fields": fields})
+    """Log a metric-style event (scan duration, tokens, findings by severity...).
+
+    Fields become flat attributes on the record, so App Insights stores each one as a
+    customDimensions entry (a nested dict would be dropped by the OpenTelemetry exporter).
+    Every event also carries event=<msg>, scan_id and service for KQL filters.
+    """
+    extra = {"event": msg, "scan_id": correlation_id.get(), "service": os.environ.get("OTEL_SERVICE_NAME", "")}
+    for k, v in fields.items():
+        key = f"cg_{k}" if k in _RESERVED or k in extra else k
+        extra[key] = _attr(v)
+    extra["cg_keys"] = tuple(k for k in extra if k not in ("event", "scan_id", "service"))
+    logger.info(msg, extra=extra)

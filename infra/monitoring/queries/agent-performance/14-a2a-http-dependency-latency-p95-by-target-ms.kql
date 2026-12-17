@@ -1,0 +1,8 @@
+// CodeGuardian - Agent Performance / A2A / HTTP dependency latency p95 by target (ms)
+// Run in Application Insights > Logs; pick the time range in the Logs time picker.
+let SvcSel = dynamic(["*"]);
+let Grain = 1h;
+dependencies
+| where set_has_element(SvcSel, "*") or cloud_RoleName in (SvcSel)
+| extend target_service = extract("^([^.:/]+)", 1, target)
+| summarize p95ms = percentile(duration, 95) by target_service, bin(timestamp, Grain)

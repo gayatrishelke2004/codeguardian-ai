@@ -1,0 +1,25 @@
+# Prometheus for docker compose: scrapes /metrics (METRICS_PORT 9464) on every CodeGuardian container.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: codeguardian
+    static_configs:
+      - targets:
+          - orchestrator:9464
+          - scanner-agent:9464
+          - validator-agent:9464
+          - report-agent:9464
+          - report-validator-agent:9464
+          - pr-gate-agent:9464
+          - repo-mcp:9464
+          - analysis-mcp:9464
+          - github-mcp:9464
+        labels:
+          app: codeguardian
+    relabel_configs:
+      # service="scanner-agent" etc. (the Grafana $service variable and every dashboard filter use it)
+      - source_labels: [__address__]
+        regex: "([^:]+):.*"
+        target_label: service
